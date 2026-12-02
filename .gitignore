@@ -1,0 +1,51 @@
+# Build artifacts
+build/
+*.o
+*.obj
+*.d
+*.exe
+*.out
+*.a
+*.so
+*.dylib
+*.dll
+
+# Compiler / sanitizer output
+*.gcda
+*.gcno
+*.gcov
+*.profraw
+*.profdata
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Packaging and coverage
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+
+# Logs and temporary files
+*.log
+*.tmp
