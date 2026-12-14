@@ -62,7 +62,7 @@ signature.
 
 ## Goals
 
-- Implement a correct, dynamically sized hash table using separate chaining.
+- Implement a correct, fixed-capacity hash table using separate chaining.
 - Provide a clean, documented C API that eight people can implement in parallel
   without redefining shared types or guessing signatures.
 - Keep memory ownership unambiguous and every failure path leak-free.
@@ -106,90 +106,99 @@ CLI-In-Memory-Key-Value-Store/
 │
 ├── src/
 │   ├── MEMBER_1 - HASH TABLE CORE/
-│   │   ├── hash_table.h              # COMPLETE - shared API and structs
-│   │   └── hash_table.c              # COMPLETE - ht_create / ht_destroy
+│   │   ├── hash_table.h              # COMPLETE - shared API and structs (Member 1)
+│   │   └── hash_table.c              # COMPLETE - ht_create / ht_destroy (Member 1)
 │   │
 │   ├── MEMBER_2 - HASH FUNCTION/
-│   │   ├── hash.h                    # EMPTY - Member 2
-│   │   └── hash.c                    # EMPTY - Member 2
+│   │   ├── hash.h                    # COMPLETE - FNV-1a hash + bucket index (Member 2)
+│   │   └── hash.c                    # COMPLETE - FNV-1a hash + bucket index (Member 2)
 │   │
 │   ├── MEMBER_3 - CRUD OPERATIONS/
-│   │   ├── operations.h              # EMPTY - Member 3
-│   │   └── operations.c              # EMPTY - Member 3
+│   │   ├── operations.h              # COMPLETE - ht_set / ht_get / ht_exists (Member 3)
+│   │   └── operations.c              # COMPLETE - CRUD operations (Member 3)
 │   │
 │   ├── MEMBER_4 - MEMORY MANAGEMENT/
-│   │   ├── management.h              # EMPTY - Member 4
-│   │   └── management.c              # EMPTY - Member 4
+│   │   ├── management.h              # COMPLETE - ht_delete / ht_size / ht_clear (Member 4)
+│   │   └── management.c              # COMPLETE - memory management operations (Member 4)
 │   │
 │   └── MEMBER_5 - CLI & COMMAND PARSER/
-│       ├── main.c                    # EMPTY - Member 5
-│       ├── cli.h                     # EMPTY - Member 5
-│       ├── cli.c                     # EMPTY - Member 5
-│       ├── parser.h                  # EMPTY - Member 5
-│       └── parser.c                  # EMPTY - Member 5
+│       ├── main.c                    # COMPLETE - CLI entry point (Member 5)
+│       ├── cli.h                     # COMPLETE - CLI API (Member 5)
+│       ├── cli.c                     # COMPLETE - command loop + JSON Lines mode (Member 5)
+│       ├── parser.h                  # COMPLETE - command parser types (Member 5)
+│       └── parser.c                  # COMPLETE - command parser (Member 5)
 │
 ├── gui/
 │   ├── MEMBER_6 - GUI FRONTEND/
-│   │   ├── app.py                    # EMPTY - Member 6
-│   │   ├── ui.py                     # EMPTY - Member 6
-│   │   └── assets/
-│   │       └── .gitkeep              # zero-byte directory marker
+│   │   ├── app.py                    # COMPLETE - Tkinter frontend entry (Member 6)
+│   │   ├── ui.py                     # COMPLETE - Tkinter widgets & layout (Member 6)
+│   │   ├── assets/
+│   │   │   ├── .gitkeep              # zero-byte directory marker
+│   │   │   └── app_icon.png          # application icon
+│   │   └── test_ui_frontend.py       # COMPLETE - GUI unit tests (Member 6)
 │   │
 │   └── MEMBER_7 - GUI BACKEND & INTEGRATION/
-│       ├── controller.py             # EMPTY - Member 7
-│       ├── protocol.py               # EMPTY - Member 7
-│       └── requirements.txt          # EMPTY - Member 7
+│       ├── controller.py             # COMPLETE - persistent C-process controller (Member 7)
+│       ├── protocol.py               # COMPLETE - JSON Lines protocol (Member 7)
+│       ├── requirements.txt          # COMPLETE - Python dependencies (Member 7)
+│       └── test_gui_integration.py   # COMPLETE - GUI integration tests (Member 7)
 │
 ├── tests/
 │   ├── MEMBER_1 - HASH TABLE CORE/
-│   │   └── test_hash_table.c         # COMPLETE - Member 1 harness
+│   │   └── test_hash_table.c         # COMPLETE - Member 1 lifecycle harness
 │   │
 │   ├── MEMBER_2 - HASH TESTS/
-│   │   └── test_hash.c               # EMPTY - Member 2
+│   │   └── test_hash.c               # COMPLETE - Member 2 hash tests
 │   │
 │   ├── MEMBER_3 - OPERATIONS TESTS/
-│   │   └── test_operations.c         # EMPTY - Member 3
+│   │   └── test_operations.c         # COMPLETE - Member 3 CRUD tests
 │   │
 │   ├── MEMBER_4 - MEMORY TESTS/
-│   │   └── test_memory.c             # EMPTY - Member 4
+│   │   └── test_memory.c             # COMPLETE - Member 4 memory tests
 │   │
 │   ├── MEMBER_5 - CLI TESTS/
-│   │   └── test_cli.c                # EMPTY - Member 5
+│   │   └── test_cli.c                # COMPLETE - Member 5 CLI tests
 │   │
 │   ├── MEMBER_7 - GUI INTEGRATION TESTS/
-│   │   └── test_gui_integration.py   # EMPTY - Member 7
+│   │   └── test_gui_integration.py   # COMPLETE - Member 7 GUI integration tests
 │   │
 │   └── MEMBER_8 - SYSTEM TESTING & PERFORMANCE/
-│       ├── test_main.c               # EMPTY - Member 8
-│       ├── test_integration.c        # EMPTY - Member 8
-│       ├── test_stress.c             # EMPTY - Member 8
-│       └── benchmark.c               # EMPTY - Member 8
+│       ├── test_main.c               # COMPLETE - Member 8 core API tests
+│       ├── test_integration.c        # COMPLETE - Member 8 CLI↔core integration tests
+│       ├── test_stress.c             # COMPLETE - Member 8 stress tests
+│       ├── benchmark.c               # COMPLETE - Member 8 CPU-time benchmark
+│       ├── test_cli.py               # COMPLETE - Member 8 process-level CLI tests
+│       ├── performance_test.py       # COMPLETE - Member 8 performance benchmark
+│       └── benchmark_cli.c           # Member 8 reference C benchmark
 │
 ├── docs/
 │   ├── MEMBER_1 - ARCHITECTURE/
-│   │   ├── architecture.png          # COMPLETE - valid PNG
-│   │   └── flowchart.png             # COMPLETE - valid PNG
+│   │   ├── architecture.png          # COMPLETE - valid PNG (Member 1)
+│   │   └── flowchart.png             # COMPLETE - valid PNG (Member 1)
 │   │
 │   ├── MEMBER_2 - HASHING REPORT/
-│   │   └── hashing.md                # EMPTY - Member 2
+│   │   └── hashing.md                # COMPLETE - FNV-1a justification (Member 2)
 │   │
 │   ├── MEMBER_3 - OPERATIONS REPORT/
-│   │   └── operations.md             # EMPTY - Member 3
+│   │   └── operations.md             # COMPLETE - CRUD behaviour (Member 3)
 │   │
 │   ├── MEMBER_4 - MEMORY REPORT/
-│   │   └── memory_management.md      # EMPTY - Member 4
+│   │   └── memory_management.md      # COMPLETE - delete/size/clear (Member 4)
 │   │
 │   ├── MEMBER_5 - CLI REPORT/
-│   │   └── cli.md                    # EMPTY - Member 5
+│   │   └── cli.md                    # COMPLETE - CLI commands & modes (Member 5)
 │   │
 │   ├── MEMBER_6 - GUI REPORT/
-│   │   └── gui_design.md             # EMPTY - Member 6
+│   │   └── gui_design.md             # COMPLETE - GUI design (Member 6)
 │   │
 │   ├── MEMBER_7 - INTEGRATION REPORT/
-│   │   └── gui_integration.md        # EMPTY - Member 7
+│   │   └── gui_integration.md        # COMPLETE - controller/protocol (Member 7)
 │   │
 │   ├── MEMBER_8 - TESTING REPORT/
-│   │   └── testing.md                # EMPTY - Member 8
+│   │   ├── testing.md                # COMPLETE - test coverage & results (Member 8)
+│   │   ├── test_cases.md             # Member 8 manual test cases
+│   │   ├── performance_report_template.md  # Member 8 performance report template
+│   │   └── member8_readme.md         # Member 8 testing package overview
 │   │
 │   ├── screenshots/
 │   │   └── .gitkeep                  # zero-byte directory marker
@@ -201,7 +210,7 @@ CLI-In-Memory-Key-Value-Store/
 │       └── references.md             # COMPLETE - Member 1
 │
 ├── Makefile                          # COMPLETE - Member 1
-├── README.md                         # COMPLETE - Member 1
+├── README.md                         # COMPLETE - Member 1 (integration status updated)
 ├── .gitignore                        # COMPLETE - Member 1
 └── LICENSE                           # COMPLETE - Member 1
 ```
