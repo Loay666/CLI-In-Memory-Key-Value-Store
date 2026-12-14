@@ -5,12 +5,12 @@ separate chaining**, paired with a **Python Tkinter** desktop interface.
 
 The project is split across eight members. **Member 1's hash-table core,
 build system, tests, diagrams, and base documentation are complete.** Members
-2–8 have their exact assigned files and directories in place, but those files
-are intentionally **empty (0 bytes)** until their owners implement them.
+2–8 have implemented their assigned functionality; all modules integrate into
+one coherent application through the shared `hash_table.h` contract.
 
 > **Repository:** <https://github.com/Loay666/CLI-In-Memory-Key-Value-Store>
 >
-> **Status:** Member 1 complete and verified. Members 2–8 pending.
+> **Status:** All eight members integrated, built and tested locally.
 
 ---
 
@@ -207,10 +207,11 @@ CLI-In-Memory-Key-Value-Store/
 ```
 
 The only paths beyond the required tree are the Member 1 test harness
-(`tests/MEMBER_1 - HASH TABLE CORE/test_hash_table.c`) and two zero-byte
-`.gitkeep` markers, which keep the intentionally empty `assets/` and
-`screenshots/` directories present in Git. No file assigned to Members 2–8
-contains any content.
+(`tests/MEMBER_1 - HASH TABLE CORE/test_hash_table.c`), the Member 6 GUI test
+(`gui/MEMBER_6 - GUI FRONTEND/test_ui_frontend.py`), Member 8's process-level
+and performance Python tests, and two zero-byte `.gitkeep` markers, which keep
+the intentionally empty `assets/` and `screenshots/` directories present in Git.
+All files assigned to Members 2–8 are now implemented.
 
 ---
 
@@ -219,13 +220,13 @@ contains any content.
 | Member | Area | Owned production files | Status |
 |---|---|---|---|
 | 1 | Hash table core, build, docs | `hash_table.h`, `hash_table.c`, `Makefile`, `README.md`, `.gitignore`, `LICENSE`, report base, diagrams | **Complete** |
-| 2 | Hash function | `hash.h`, `hash.c` | Pending — files empty |
-| 3 | CRUD operations | `operations.h`, `operations.c` | Pending — files empty |
-| 4 | Memory management | `management.h`, `management.c` | Pending — files empty |
-| 5 | CLI and parser | `main.c`, `cli.h`, `cli.c`, `parser.h`, `parser.c` | Pending — files empty |
-| 6 | GUI frontend | `app.py`, `ui.py`, `assets/` | Pending — files empty |
-| 7 | GUI backend and integration | `controller.py`, `protocol.py`, `requirements.txt` | Pending — files empty |
-| 8 | System testing and performance | `test_main.c`, `test_integration.c`, `test_stress.c`, `benchmark.c` | Pending — files empty |
+| 2 | Hash function | `hash.h`, `hash.c`, `hashing.md`, `test_hash.c` | **Complete** |
+| 3 | CRUD operations | `operations.h`, `operations.c`, `operations.md`, `test_operations.c` | **Complete** |
+| 4 | Memory management | `management.h`, `management.c`, `memory_management.md`, `test_memory.c` | **Complete** |
+| 5 | CLI and parser | `main.c`, `cli.h`, `cli.c`, `parser.h`, `parser.c`, `cli.md`, `test_cli.c` | **Complete** |
+| 6 | GUI frontend | `app.py`, `ui.py`, `assets/`, `gui_design.md`, `test_ui_frontend.py` | **Complete** |
+| 7 | GUI backend and integration | `controller.py`, `protocol.py`, `requirements.txt`, `gui_integration.md`, `test_gui_integration.py` | **Complete** |
+| 8 | System testing and performance | `test_main.c`, `test_integration.c`, `test_stress.c`, `benchmark.c`, `testing.md`, `test_cli.py`, `performance_test.py`, `benchmark_cli.c` | **Complete** |
 
 Each member's tests and report file are also assigned as shown in the tree.
 
@@ -396,18 +397,13 @@ the final layout, including the paths that contain spaces and `&`. Object files
 are emitted under `build/obj/`, so generated paths never contain spaces.
 Dependency files are generated with `-MMD -MP` and included automatically.
 
-### Current build behaviour (important)
+### Current build behaviour
 
-- `make member1-test` **works today**.
-- `make build` is intentionally **not** allowed to report success while
-  Members 2–5 are empty. A preflight checks every required production file and
-  exits non-zero with a message such as
-  `PENDING - file is empty: "src/MEMBER_2 - HASH FUNCTION/hash.h"`.
-  This is deliberate: a missing module must never be silently ignored. Once the
-  files are non-empty, the same target compiles and links the full application.
-- `make test` runs the Member 1 suite and then checks the Member 2–8 test files.
-  It exits non-zero with an explicit pending-file message until those tests are
-  implemented.
+- `make member1-test` works (Member 1 core in isolation).
+- `make build` compiles and links the full application (`kvstore.exe`) once
+  Members 2–5 provide their implementations, which they now do. The preflight
+  still guards against empty required files.
+- `make test` runs the Member 1 suite and then the Member 2–8 C suites.
 
 Once Members 2–5 provide their implementations, no Makefile edit is required:
 the same `make build` links the complete application.
@@ -502,8 +498,7 @@ gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -g \
 ./build/bin/member1_asan_test
 ```
 
-Member 2–8 tests are wired into `make test` but cannot pass until their source
-and test files are implemented.
+Member 2–8 tests are wired into `make test` and pass on the integrated build.
 
 ---
 
@@ -621,19 +616,30 @@ and test files are implemented.
 | Makefile for all 8 members | Complete | Targets and per-file rules |
 | Architecture and flow diagrams | Complete | Valid PNG files |
 | README and base report | Complete | This file and `docs/report/` |
-| Members 2–8 implementations | Pending | Their files are 0 bytes |
+| Members 2–8 implementations | Complete | All assigned modules implemented and integrated |
 
-Verified on **2026-12-02** with **GCC 6.3.0 (MinGW, i686)** and **GNU Make
+Verified on **2026-12-14** with **GCC 6.3.0 (MinGW, i686)** and **GNU Make
 3.82.90** on Windows:
 
 ```text
-Member 1 HashTable lifecycle tests  ... RESULT: PASS
-Member 1 fault-injection tests      ... RESULT: PASS
-Member 1 tests: PASS
+make build                 -> kvstore.exe (clean, -Werror)
+make test                  -> All C tests: PASS
+  Member 1 lifecycle       ... RESULT: PASS
+  Member 1 fault-injection ... RESULT: PASS
+  Member 2 hash tests      ... PASS
+  Member 3 operations tests... RESULT: PASS
+  Member 4 memory tests    ... RESULT: PASS
+  Member 5 CLI tests       ... PASS
+  Member 8 main/integration/stress ... RESULT: PASS
+  Member 8 benchmark       ... runs
+Member 8 test_cli.py       -> 9/9 OK against build/bin/kvstore.exe
+Member 6 test_ui_frontend  -> 11/11 OK
+Member 7 test_gui_integration -> 6/6 OK
+GUI -> Member 7 -> C CLI (--json) end-to-end ... OK
 ```
 
-No full-project build or full test-suite success is claimed while Members 2–8
-are unimplemented.
+The full project builds and the full test suite passes with all eight members
+integrated.
 
 ---
 

@@ -568,13 +568,15 @@ is wired to run every suite in sequence once those implementations exist.
 | Makefile for all modules | Complete |
 | Architecture and flowchart PNGs | Complete |
 | README and report base | Complete |
-| Member 2 hashing | Pending — files empty |
-| Member 3 CRUD | Pending — files empty |
-| Member 4 management | Pending — files empty |
-| Member 5 CLI | Pending — files empty |
-| Member 6 GUI frontend | Pending — files empty |
-| Member 7 GUI backend | Pending — files empty |
-| Member 8 system tests | Pending — files empty |
+| Member 2 hashing | Complete |
+| Member 3 CRUD | Complete |
+| Member 4 management | Complete |
+| Member 5 CLI | Complete |
+| Member 6 GUI frontend | Complete |
+| Member 7 GUI backend | Complete |
+| Member 8 system tests | Complete |
+| Full-project build (`make build`) | Complete |
+| Full test suite (`make test`) | Complete |
 
 ## 14. Open integration decisions
 
