@@ -31,8 +31,8 @@ class KVStoreController:
                  timeout: float = 3.0, cwd: str | os.PathLike | None = None):
         if timeout <= 0:
             raise ValueError("timeout must be greater than zero")
-        project_root = Path(__file__).resolve().parents[2]
-        default_exe = project_root / "build" / "bin" / ("kvstore.exe" if os.name == "nt" else "kvstore")
+        project_root = Path(__file__).resolve().parents[1]
+        default_exe = project_root / "Integration" / "build" / "bin" / ("kvstore.exe" if os.name == "nt" else "kvstore")
         self.command = ([str(default_exe), "--json"] if executable is None
                         else ([str(x) for x in executable] if isinstance(executable, (list, tuple))
                               else [str(executable), "--json"]))
