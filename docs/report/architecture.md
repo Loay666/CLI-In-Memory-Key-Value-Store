@@ -1,10 +1,11 @@
 # Architecture and Integration Specification
 
-> **Implementation status:** Member 1 owns this document and has completed the
-> hash-table core, build system, tests, diagrams and base report. Members 2–8
-> have their exact files in place but **empty**; this document specifies the
-> contracts they must implement against. It is not a claim that their modules
-> are finished.
+> **Implementation status:** This document is the architecture and integration
+> specification written during Member 1's phase. All eight members have since
+> implemented their modules against these contracts; the integrated,
+> submission-ready system is described in `docs/PROJECT_REPORT.md`. Sections
+> phrased as requirements or instructions describe the contracts the members
+> implemented, not pending work.
 
 ## 1. Purpose
 
@@ -17,7 +18,7 @@ integration boundary in the project. It answers four questions:
 4. How do the CLI, GUI and tests connect to the core without redefining it?
 
 The shared header
-`src/MEMBER_1 - HASH TABLE CORE/hash_table.h` is the normative source of truth.
+`Member_01/hash_table.h` is the normative source of truth.
 If this document and the header ever disagree, the header wins and this
 document must be corrected.
 
@@ -58,11 +59,11 @@ below it.
 
 The architecture diagram is available as a PNG:
 
-[![Layered architecture](<../MEMBER_1 - ARCHITECTURE/architecture.png>)](<../MEMBER_1 - ARCHITECTURE/architecture.png>)
+[![Layered architecture](<../../Member_01/architecture.png>)](<../../Member_01/architecture.png>)
 
 The command execution flow is shown separately:
 
-[![Command flowchart](<../MEMBER_1 - ARCHITECTURE/flowchart.png>)](<../MEMBER_1 - ARCHITECTURE/flowchart.png>)
+[![Command flowchart](<../../Member_01/flowchart.png>)](<../../Member_01/flowchart.png>)
 
 ### Layer rules
 
@@ -210,7 +211,7 @@ Members 3 and 4 must preserve invariants 2, 6 and 8. Member 1 preserves 1 and
 
 Flowchart of a CLI command:
 
-[![Command flowchart](<../MEMBER_1 - ARCHITECTURE/flowchart.png>)](<../MEMBER_1 - ARCHITECTURE/flowchart.png>)
+[![Command flowchart](<../../Member_01/flowchart.png>)](<../../Member_01/flowchart.png>)
 
 ## 5. Memory ownership
 
@@ -253,16 +254,16 @@ cleaned up before returning.
 
 | Function | Owner | File |
 |---|---|---|
-| `ht_create` | Member 1 | `src/MEMBER_1 - HASH TABLE CORE/hash_table.c` |
-| `ht_destroy` | Member 1 | `src/MEMBER_1 - HASH TABLE CORE/hash_table.c` |
-| `ht_hash` | Member 2 | `src/MEMBER_2 - HASH FUNCTION/hash.c` |
-| `ht_bucket_index` | Member 2 | `src/MEMBER_2 - HASH FUNCTION/hash.c` |
-| `ht_set` | Member 3 | `src/MEMBER_3 - CRUD OPERATIONS/operations.c` |
-| `ht_get` | Member 3 | `src/MEMBER_3 - CRUD OPERATIONS/operations.c` |
-| `ht_exists` | Member 3 | `src/MEMBER_3 - CRUD OPERATIONS/operations.c` |
-| `ht_delete` | Member 4 | `src/MEMBER_4 - MEMORY MANAGEMENT/management.c` |
-| `ht_size` | Member 4 | `src/MEMBER_4 - MEMORY MANAGEMENT/management.c` |
-| `ht_clear` | Member 4 | `src/MEMBER_4 - MEMORY MANAGEMENT/management.c` |
+| `ht_create` | Member 1 | `Member_01/hash_table.c` |
+| `ht_destroy` | Member 1 | `Member_01/hash_table.c` |
+| `ht_hash` | Member 2 | `Member_02/hash.c` |
+| `ht_bucket_index` | Member 2 | `Member_02/hash.c` |
+| `ht_set` | Member 3 | `Member_03/operations.c` |
+| `ht_get` | Member 3 | `Member_03/operations.c` |
+| `ht_exists` | Member 3 | `Member_03/operations.c` |
+| `ht_delete` | Member 4 | `Member_04/management.c` |
+| `ht_size` | Member 4 | `Member_04/management.c` |
+| `ht_clear` | Member 4 | `Member_04/management.c` |
 
 Rules:
 
@@ -365,16 +366,10 @@ test_hash_table_fault.o + hash_table_fault.o
 The fault build compiles the real `hash_table.c` with `malloc`, `calloc` and
 `free` redirected to tracking wrappers. No production file is modified.
 
-A full `make build` is not allowed to succeed while Members 2–5 are empty. A
-preflight checks every required source and reports the first empty file, for
-example:
-
-```text
-PENDING - file is empty: "src/MEMBER_2 - HASH FUNCTION/hash.h"
-```
-
-The target then exits non-zero. Once the files are non-empty, the same target
-compiles and links the application. There is no
+All required member sources are now implemented, so `make build` compiles and
+links the application directly. The Makefile retains a preflight check that
+reports `MISSING`/`PENDING` and exits non-zero if a required file is absent or
+empty — the build never silently ignores a missing module. There is no
 `-Wl,--unresolved-symbols=ignore-all`, no placeholder implementation and no
 silent skip of missing sources.
 
@@ -382,9 +377,9 @@ silent skip of missing sources.
 
 ### Member 2 — hash function
 
-**Files:** `src/MEMBER_2 - HASH FUNCTION/hash.h`, `hash.c`,
-`tests/MEMBER_2 - HASH TESTS/test_hash.c`,
-`docs/MEMBER_2 - HASHING REPORT/hashing.md`.
+**Files:** `Member_02/hash.h`, `hash.c`,
+`Member_02/test_hash.c`,
+`Member_02/hashing.md`.
 
 Requirements:
 
@@ -404,14 +399,14 @@ it into the application and the test binaries.
 
 ### Member 3 — CRUD operations
 
-**Files:** `src/MEMBER_3 - CRUD OPERATIONS/operations.h`, `operations.c`,
-`tests/MEMBER_3 - OPERATIONS TESTS/test_operations.c`,
-`docs/MEMBER_3 - OPERATIONS REPORT/operations.md`.
+**Files:** `Member_03/operations.h`, `operations.c`,
+`Member_03/test_operations.c`,
+`Member_03/operations.md`.
 
 Requirements:
 
-1. `operations.h` includes `hash_table.h` and declares `ht_set`, `ht_get` and
-   `ht_exists`.
+1. `operations.h` includes `hash_table.h` and declares `ht_set`, `ht_get`,
+   `ht_exists` and `ht_keys`.
 2. Use `ht_bucket_index()` to choose the bucket.
 3. `ht_set` rejects `NULL` table/key/value and the empty key; accepts the empty
    value.
@@ -426,9 +421,9 @@ Requirements:
 
 ### Member 4 — memory management
 
-**Files:** `src/MEMBER_4 - MEMORY MANAGEMENT/management.h`, `management.c`,
-`tests/MEMBER_4 - MEMORY TESTS/test_memory.c`,
-`docs/MEMBER_4 - MEMORY REPORT/memory_management.md`.
+**Files:** `Member_04/management.h`, `management.c`,
+`Member_04/test_memory.c`,
+`Member_04/memory_management.md`.
 
 Requirements:
 
@@ -445,10 +440,10 @@ Requirements:
 
 ### Member 5 — CLI and command parser
 
-**Files:** `src/MEMBER_5 - CLI & COMMAND PARSER/main.c`, `cli.h`, `cli.c`,
+**Files:** `Member_05/main.c`, `cli.h`, `cli.c`,
 `parser.h`, `parser.c`,
-`tests/MEMBER_5 - CLI TESTS/test_cli.c`,
-`docs/MEMBER_5 - CLI REPORT/cli.md`.
+`Member_05/test_cli.c`,
+`Member_05/cli.md`.
 
 Requirements:
 
@@ -469,8 +464,8 @@ Requirements:
 
 ### Member 6 — GUI frontend
 
-**Files:** `gui/MEMBER_6 - GUI FRONTEND/app.py`, `ui.py`, `assets/`,
-`docs/MEMBER_6 - GUI REPORT/gui_design.md`.
+**Files:** `Member_06/app.py`, `ui.py`, `assets/`,
+`Member_06/gui_design.md`.
 
 Requirements:
 
@@ -482,10 +477,10 @@ Requirements:
 
 ### Member 7 — GUI backend and integration
 
-**Files:** `gui/MEMBER_7 - GUI BACKEND & INTEGRATION/controller.py`,
+**Files:** `Member_07/controller.py`,
 `protocol.py`, `requirements.txt`,
-`tests/MEMBER_7 - GUI INTEGRATION TESTS/test_gui_integration.py`,
-`docs/MEMBER_7 - INTEGRATION REPORT/gui_integration.md`.
+`Member_07/test_gui_integration.py`,
+`Member_07/gui_integration.md`.
 
 Requirements:
 
@@ -501,9 +496,9 @@ Requirements:
 
 ### Member 8 — system testing and performance
 
-**Files:** `tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/test_main.c`,
+**Files:** `Member_08/test_main.c`,
 `test_integration.c`, `test_stress.c`, `benchmark.c`,
-`docs/MEMBER_8 - TESTING REPORT/testing.md`.
+`Member_08/testing.md`.
 
 Requirements:
 

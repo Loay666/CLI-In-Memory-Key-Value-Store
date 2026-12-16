@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 PROTOCOL_VERSION = 1
-SUPPORTED_COMMANDS = {"SET", "GET", "DELETE", "EXISTS", "SIZE", "CLEAR", "HELP", "EXIT"}
+SUPPORTED_COMMANDS = {"SET", "GET", "DELETE", "DEL", "EXISTS", "SIZE", "CLEAR", "KEYS", "HELP", "EXIT"}
 
 class ProtocolError(ValueError):
     """Invalid local request or malformed response."""
@@ -14,7 +14,7 @@ def encode_request(command: str, **params: Any) -> str:
     if command not in SUPPORTED_COMMANDS:
         raise ProtocolError(f"Unsupported command: {command or '<empty>'}")
     request = {"version": PROTOCOL_VERSION, "command": command}
-    if command in {"SET", "GET", "DELETE", "EXISTS"}:
+    if command in {"SET", "GET", "DELETE", "DEL", "EXISTS"}:
         key = params.get("key")
         if not isinstance(key, str) or not key:
             raise ProtocolError("key must be a non-empty string")

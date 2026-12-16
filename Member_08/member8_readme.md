@@ -1,14 +1,20 @@
 # Member 8 — Testing & Performance
 
+> **Note:** This is Member 8's original testing-package README, kept as
+> delivered. The project is now fully integrated — see `README.md` (root),
+> `Member_08/README.md` and `Member_08/testing.md` for the current build,
+> test and benchmark instructions.
+
 This package is prepared for the supplied **CLI In-Memory Key-Value Store**.
 
 ## What was matched to the supplied project
 
-The C CLI in `MEMBER_5 - CLI & COMMAND PARSER` uses these commands:
+The C CLI in `Member_05` uses these commands:
 
 - `SET key value`
 - `GET key`
-- `DELETE key`
+- `DELETE key` (alias `DEL key`)
+- `KEYS`
 - `EXISTS key`
 - `SIZE`
 - `CLEAR`
@@ -38,9 +44,9 @@ Ask the team to add the missing core hash-table files to the project. Once prese
 
 ```bash
 gcc -std=c99 -Wall -Wextra -pedantic \
-  "MEMBER_5 - CLI & COMMAND PARSER/main.c" \
-  "MEMBER_5 - CLI & COMMAND PARSER/cli.c" \
-  "MEMBER_5 - CLI & COMMAND PARSER/parser.c" \
+  "Member_05/main.c" \
+  "Member_05/cli.c" \
+  "Member_05/parser.c" \
   hash.c operations.c management.c -o kvstore
 ```
 
@@ -53,8 +59,8 @@ After the missing core files from Members 1–4 are added, compile the benchmark
 ```bash
 gcc -std=c99 -Wall -Wextra -pedantic \
   "benchmark_cli.c" \
-  "../MEMBER_5 - CLI & COMMAND PARSER/cli.c" \
-  "../MEMBER_5 - CLI & COMMAND PARSER/parser.c" \
+  "../Member_05/cli.c" \
+  "../Member_05/parser.c" \
   hash.c operations.c management.c -o benchmark_cli
 ```
 

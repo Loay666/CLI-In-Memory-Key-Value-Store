@@ -2,6 +2,7 @@
 #include "parser.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int g_json_mode = 0;
@@ -215,6 +216,7 @@ static void json_write_string(FILE *out, const char *s)
 static void json_response(FILE *out, const char *command, int ok,
                           const char *message, const char *value,
                           int exists, int deleted, size_t size,
+                          const char **keys, size_t key_count,
                           const char *error)
 {
     fprintf(out, "{\"version\":1,\"ok\":%s,\"command\":",
@@ -235,6 +237,16 @@ static void json_response(FILE *out, const char *command, int ok,
         fprintf(out, ",\"deleted\":%s", deleted ? "true" : "false");
     }
     fprintf(out, ",\"size\":%zu", size);
+    if (keys != NULL) {
+        fputs(",\"keys\":[", out);
+        for (size_t k = 0; k < key_count; ++k) {
+            if (k > 0) {
+                fputc(',', out);
+            }
+            json_write_string(out, keys[k]);
+        }
+        fputc(']', out);
+    }
     if (error != NULL) {
         fputs(",\"error\":", out);
         json_write_string(out, error);
@@ -254,6 +266,7 @@ static void print_help(FILE *out)
             "  SET key value   store value (use \"\" for an empty value)\n"
             "  GET key         print the value\n"
             "  DELETE key      remove the key\n"
+            "  KEYS            list all keys\n"
             "  EXISTS key      print 1 if the key exists, else 0\n"
             "  SIZE            print the number of keys\n"
             "  CLEAR           remove all keys\n"
@@ -265,8 +278,8 @@ static const char *help_text(void)
 {
     static char text[512];
     snprintf(text, sizeof text,
-             "Supported commands: SET key value, GET key, DELETE key, EXISTS key, "
-             "SIZE, CLEAR, HELP, EXIT. Use \"\" for an empty value.");
+             "Supported commands: SET key value, GET key, DELETE key (or DEL key), "
+             "KEYS, EXISTS key, SIZE, CLEAR, HELP, EXIT. Use \"\" for an empty value.");
     return text;
 }
 
@@ -283,7 +296,7 @@ static int cli_execute_json(HashTable *ht, char *line, FILE *out)
     (void)line; /* parsed into req below */
     if (!json_parse_request(line, &req)) {
         json_response(out, "", 0, NULL, NULL, -1, -1,
-                      ht != NULL ? ht_size(ht) : 0, "invalid request");
+                      ht != NULL ? ht_size(ht) : 0, NULL, 0, "invalid request");
         return 0;
     }
 
@@ -292,15 +305,15 @@ static int cli_execute_json(HashTable *ht, char *line, FILE *out)
     if (strcmp(req.command, "SET") == 0) {
         if (!req.has_key || !req.has_value) {
             json_response(out, "SET", 0, NULL, NULL, -1, -1, size,
-                          "key and value required");
+                          NULL, 0, "key and value required");
             return 0;
         }
         if (ht_set(ht, req.key, req.value)) {
             json_response(out, "SET", 1, "Stored", NULL, -1, -1,
-                          ht_size(ht), NULL);
+                          ht_size(ht), NULL, 0, NULL);
         } else {
             json_response(out, "SET", 0, NULL, NULL, -1, -1, ht_size(ht),
-                          "could not store key");
+                          NULL, 0, "could not store key");
         }
         return 0;
     }
@@ -308,31 +321,31 @@ static int cli_execute_json(HashTable *ht, char *line, FILE *out)
     if (strcmp(req.command, "GET") == 0) {
         if (!req.has_key) {
             json_response(out, "GET", 0, NULL, NULL, -1, -1, size,
-                          "key required");
+                          NULL, 0, "key required");
             return 0;
         }
         value = ht_get(ht, req.key);
         if (value != NULL) {
-            json_response(out, "GET", 1, "Found", value, -1, -1, ht_size(ht), NULL);
+            json_response(out, "GET", 1, "Found", value, -1, -1, ht_size(ht), NULL, 0, NULL);
         } else {
             json_response(out, "GET", 0, NULL, NULL, -1, -1, ht_size(ht),
-                          "key not found");
+                          NULL, 0, "key not found");
         }
         return 0;
     }
 
-    if (strcmp(req.command, "DELETE") == 0) {
+    if (strcmp(req.command, "DELETE") == 0 || strcmp(req.command, "DEL") == 0) {
         if (!req.has_key) {
-            json_response(out, "DELETE", 0, NULL, NULL, -1, -1, size,
-                          "key required");
+            json_response(out, req.command, 0, NULL, NULL, -1, -1, size,
+                          NULL, 0, "key required");
             return 0;
         }
         if (ht_delete(ht, req.key)) {
-            json_response(out, "DELETE", 1, "Deleted", NULL, -1, 1,
-                          ht_size(ht), NULL);
+            json_response(out, req.command, 1, "Deleted", NULL, -1, 1,
+                          ht_size(ht), NULL, 0, NULL);
         } else {
-            json_response(out, "DELETE", 0, NULL, NULL, -1, 0,
-                          ht_size(ht), "key not found");
+            json_response(out, req.command, 0, NULL, NULL, -1, 0,
+                          ht_size(ht), NULL, 0, "key not found");
         }
         return 0;
     }
@@ -340,39 +353,61 @@ static int cli_execute_json(HashTable *ht, char *line, FILE *out)
     if (strcmp(req.command, "EXISTS") == 0) {
         if (!req.has_key) {
             json_response(out, "EXISTS", 0, NULL, NULL, -1, -1, size,
-                          "key required");
+                          NULL, 0, "key required");
             return 0;
         }
         json_response(out, "EXISTS", 1, NULL, NULL,
-                      ht_exists(ht, req.key), -1, ht_size(ht), NULL);
+                      ht_exists(ht, req.key), -1, ht_size(ht), NULL, 0, NULL);
         return 0;
     }
 
     if (strcmp(req.command, "SIZE") == 0) {
-        json_response(out, "SIZE", 1, NULL, NULL, -1, -1, ht_size(ht), NULL);
+        json_response(out, "SIZE", 1, NULL, NULL, -1, -1, ht_size(ht), NULL, 0, NULL);
         return 0;
     }
 
     if (strcmp(req.command, "CLEAR") == 0) {
         ht_clear(ht);
         json_response(out, "CLEAR", 1, "Cleared all entries", NULL, -1, -1,
-                      ht_size(ht), NULL);
+                      ht_size(ht), NULL, 0, NULL);
         return 0;
     }
 
     if (strcmp(req.command, "HELP") == 0) {
         json_response(out, "HELP", 1, help_text(), NULL, -1, -1,
-                      ht_size(ht), NULL);
+                      ht_size(ht), NULL, 0, NULL);
         return 0;
     }
 
     if (strcmp(req.command, "EXIT") == 0) {
-        json_response(out, "EXIT", 1, "bye", NULL, -1, -1, ht_size(ht), NULL);
+        json_response(out, "EXIT", 1, "bye", NULL, -1, -1, ht_size(ht), NULL, 0, NULL);
         return 1;
     }
 
+    if (strcmp(req.command, "KEYS") == 0) {
+        static const char *empty_keys[] = { NULL };
+        char **keys = NULL;
+        int count = ht_keys(ht, &keys);
+        if (keys == NULL && size > 0) {
+            /* Allocation failure while collecting keys. */
+            json_response(out, "KEYS", 0, NULL, NULL, -1, -1, size,
+                          NULL, 0, "out of memory");
+            return 0;
+        }
+        json_response(out, "KEYS", 1, NULL, NULL, -1, -1, size,
+                      keys != NULL ? (const char **)keys : empty_keys,
+                      keys != NULL ? (size_t)count : 0, NULL);
+        if (keys != NULL) {
+            for (int k = 0; k < count; ++k) {
+                free(keys[k]);
+            }
+            free(keys);
+        }
+        return 0;
+    }
+
     json_response(out, req.command, 0, NULL, NULL, -1, -1, ht_size(ht),
-                  "unknown command");
+                  NULL, 0, "unknown command");
     return 0;
 }
 
@@ -421,6 +456,20 @@ int cli_execute(HashTable *ht, char *line, FILE *out)
             ht_clear(ht);
             fprintf(out, "OK\n");
             break;
+        case CMD_KEYS: {
+            char **keys = NULL;
+            int count = ht_keys(ht, &keys);
+            if (count > 0 && keys != NULL) {
+                for (int k = 0; k < count; ++k) {
+                    fprintf(out, "%s\n", keys[k]);
+                }
+                for (int k = 0; k < count; ++k) {
+                    free(keys[k]);
+                }
+                free(keys);
+            }
+            break;
+        }
         case CMD_HELP:
             print_help(out);
             break;

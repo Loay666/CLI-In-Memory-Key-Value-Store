@@ -41,6 +41,8 @@ for line in sys.stdin:
     elif cmd == "CLEAR":
         store.clear()
         result = {"message": "cleared"}
+    elif cmd == "KEYS":
+        result = {"keys": sorted(store.keys())}
     else:
         result = {"message": "help"}
     print(json.dumps({"version": 1, "ok": True, **result}), flush=True)
@@ -87,6 +89,22 @@ class ControllerTests(unittest.TestCase):
     def test_c_error_is_reported(self):
         with self.assertRaises(CCommandError):
             self.controller.get("missing")
+
+    def test_keys(self):
+        self.controller.set("name", "Ali")
+        self.controller.set("age", "20")
+        self.controller.set("city", "Cairo")
+        result = self.controller.keys()
+        self.assertTrue(result["ok"])
+        self.assertEqual(sorted(result["keys"]), ["age", "city", "name"])
+
+        self.controller.delete("name")
+        result = self.controller.keys()
+        self.assertEqual(sorted(result["keys"]), ["age", "city"])
+
+        self.controller.clear()
+        result = self.controller.keys()
+        self.assertEqual(result["keys"], [])
 
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,7 @@ class ControllerResponse:
     exists: Optional[bool] = None
     deleted: Optional[bool] = None
     size: Optional[int] = None
+    keys: Optional[list[str]] = None
     raw: str = ""
 
 
@@ -89,7 +90,7 @@ def parse_cli_command(line: str) -> Tuple[str, Tuple[str, ...]]:
     elif cmd == "QUIT":
         cmd = "EXIT"
 
-    if cmd in {"SIZE", "CLEAR", "HELP", "EXIT"}:
+    if cmd in {"SIZE", "CLEAR", "KEYS", "HELP", "EXIT"}:
         if rest:
             raise ValueError(f"{cmd} does not take any arguments.")
         return cmd, ()
@@ -395,6 +396,11 @@ class KVStoreUI:
             btn_bar, text="CLEAR", style="Danger.TButton", command=self.handle_clear
         )
         self.clear_btn.pack(side="left", padx=(0, 6))
+
+        self.keys_btn = ttk.Button(
+            btn_bar, text="KEYS", style="Secondary.TButton", command=self.handle_keys
+        )
+        self.keys_btn.pack(side="left", padx=(0, 6))
 
         self.exit_btn = ttk.Button(
             btn_bar, text="EXIT", style="Secondary.TButton", command=self.handle_exit
@@ -770,6 +776,35 @@ class KVStoreUI:
             self._set_result("ERROR", res.message, tone="error")
             self._append_log("CLEAR", "—", "ERROR", res.message)
 
+    def handle_keys(self) -> None:
+        res = self._execute_backend("KEYS", "", self.controller.keys)
+        if res is None:
+            return
+
+        if res.ok:
+            keys = res.keys if res.keys is not None else []
+            if keys:
+                details = ", ".join(keys)
+                self._set_result(
+                    "KEYS",
+                    f"{len(keys)} entr{'y' if len(keys) == 1 else 'ies'} found.",
+                    tone="ok",
+                    value_display=details,
+                    copyable_value=details,
+                )
+                self._append_log("KEYS", "—", "OK", details)
+            else:
+                self._set_result(
+                    "KEYS",
+                    "The table is empty.",
+                    tone="ok",
+                    value_display="—",
+                )
+                self._append_log("KEYS", "—", "OK", "empty table")
+        else:
+            self._set_result("ERROR", res.message, tone="error")
+            self._append_log("KEYS", "—", "ERROR", res.message)
+
     def handle_quick_command(self) -> None:
         raw = self.quick_cmd_var.get()
         try:
@@ -796,6 +831,8 @@ class KVStoreUI:
             self.handle_size()
         elif cmd == "CLEAR":
             self.handle_clear()
+        elif cmd == "KEYS":
+            self.handle_keys()
         elif cmd == "HELP":
             self.handle_help()
         elif cmd == "EXIT":
@@ -839,6 +876,7 @@ class KVStoreUI:
             "  GET key         Fetch value or report NULL (not found)\n"
             "  EXISTS key      Check presence (1 = present, 0 = absent)\n"
             "  DELETE key      Remove entry if present\n"
+            "  KEYS            List all keys currently stored\n"
             "  SIZE            Show number of entries currently stored\n"
             "  CLEAR           Remove all entries (asks for confirmation)\n"
             "  HELP            Show this help dialog (F1)\n"

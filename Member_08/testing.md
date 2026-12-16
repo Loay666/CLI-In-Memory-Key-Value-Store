@@ -10,7 +10,7 @@ and the compiled CLI executable; no production API was modified.
 
 | File | Purpose |
 |------|---------|
-| `tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/test_main.c` | Core API: set/get/exists/delete/size/clear, edge and error cases, collisions, capacity |
+| `Member_08/test_main.c` | Core API: set/get/exists/delete/size/clear, edge and error cases, collisions, capacity |
 | `test_integration.c` | Cross-module: Member 5 CLI driving the Member 1-4 core via `cli_execute` |
 | `test_stress.c` | Stress: many keys on a small capacity (collisions), insert/delete cycles, duplicate keys |
 | `benchmark.c` | CPU-time benchmark of SET/GET/EXISTS/DELETE through the CLI command handler |
@@ -20,7 +20,7 @@ and the compiled CLI executable; no production API was modified.
 
 ## Coverage
 
-- Normal operation: SET, GET, EXISTS, DELETE, SIZE, CLEAR
+- Normal operation: SET, GET, EXISTS, DELETE (and DEL alias), KEYS, SIZE, CLEAR
 - Empty value (`""`) stored and returned normally; empty key (`""`) rejected
 - Duplicate key updates the existing entry; size does not grow
 - Missing key: GET → NULL / NOT_FOUND, EXISTS → 0, DELETE → 0
@@ -44,13 +44,13 @@ Member 2-8 C suites under `-std=c11 -Wall -Wextra -Wpedantic -Werror`.
 The process-level Python suite runs against the compiled executable:
 
 ```
-python tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/test_cli.py build/bin/kvstore.exe
+python Member_08/test_cli.py build/bin/kvstore.exe
 ```
 
 The performance benchmark:
 
 ```
-python tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/performance_test.py build/bin/kvstore.exe
+python Member_08/performance_test.py build/bin/kvstore.exe
 ```
 
 ## Results

@@ -1,10 +1,9 @@
 """Entry point and controller wiring for Member 6's Tkinter GUI.
 
 In production, this module loads Member 7's C-process controller from
-``Member_07/controller.py``. While Member 7's
-backend is still unimplemented (0 bytes), it falls back to
-``DevMockController`` (strictly for development/testing, as permitted by
-``docs/report/architecture.md``).
+``Member_07/controller.py``. If the live backend cannot be loaded, it falls
+back to ``DevMockController`` (strictly for development/testing, as permitted
+by ``docs/report/architecture.md``; ``--live`` disables the fallback).
 """
 
 from __future__ import annotations
@@ -147,6 +146,16 @@ class DevMockController:
             size=count,
         )
 
+    def keys(self) -> ControllerResponse:
+        self._require_connected()
+        return ControllerResponse(
+            ok=True,
+            command="KEYS",
+            message=f"{len(self._store)} entr{'y' if len(self._store) == 1 else 'ies'} found.",
+            keys=sorted(self._store.keys()),
+            size=len(self._store),
+        )
+
     def clear(self) -> ControllerResponse:
         self._require_connected()
         self._store.clear()
@@ -183,6 +192,7 @@ class Member7ControllerAdapter:
                 exists=result.get("exists"),
                 deleted=result.get("deleted"),
                 size=result.get("size"),
+                keys=result.get("keys"),
                 raw=str(result.get("raw", "")),
             )
         return ControllerResponse(
@@ -209,6 +219,9 @@ class Member7ControllerAdapter:
 
     def clear(self) -> ControllerResponse:
         return self._normalize("CLEAR", self._target.clear())
+
+    def keys(self) -> ControllerResponse:
+        return self._normalize("KEYS", self._target.keys())
 
     def is_connected(self) -> bool:
         fn = getattr(self._target, "is_connected", None)

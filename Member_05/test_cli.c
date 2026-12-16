@@ -61,6 +61,12 @@ static void test_parser(void)
     check(cmd.type == CMD_SET && strcmp(cmd.value, "") == 0, "parse empty value");
     check(parse_command(f).type == CMD_UNKNOWN, "parse unknown command");
     check(parse_command(g).type == CMD_INVALID, "parse SIZE extra args");
+    char keys1[] = "KEYS\n";
+    check(parse_command(keys1).type == CMD_KEYS, "parse KEYS type");
+    char keys2[] = "KEYS extra\n";
+    check(parse_command(keys2).type == CMD_INVALID, "parse KEYS extra args");
+    char del[] = "DEL somekey\n";
+    check(parse_command(del).type == CMD_DELETE, "parse DEL alias");
 }
 
 static void test_commands(void)
@@ -95,10 +101,97 @@ static void test_commands(void)
     ht_destroy(ht);
 }
 
+static void test_keys(void)
+{
+    HashTable *ht = ht_create(0);
+
+    check(ht != NULL, "ht_create for keys");
+    if (ht == NULL) {
+        return;
+    }
+
+    /* Empty table: KEYS produces no output */
+    expect(ht, "KEYS", "");
+
+    /* Insert keys */
+    expect(ht, "SET name Loay", "OK\n");
+    expect(ht, "SET age 20", "OK\n");
+    expect(ht, "SET city Cairo", "OK\n");
+
+    /* KEYS should list all 3 keys (order may vary) */
+    {
+        char line[CLI_MAX_LINE];
+        char output[512] = "";
+        size_t n;
+        FILE *out = tmpfile();
+
+        check(out != NULL, "tmpfile for KEYS");
+        if (out != NULL) {
+            strcpy(line, "KEYS");
+            cli_execute(ht, line, out);
+            rewind(out);
+            n = fread(output, 1, sizeof output - 1, out);
+            output[n] = '\0';
+            fclose(out);
+
+            /* Verify all 3 keys appear in output */
+            int found_name = strstr(output, "name") != NULL;
+            int found_age = strstr(output, "age") != NULL;
+            int found_city = strstr(output, "city") != NULL;
+            int line_count = 0;
+            for (size_t i = 0; i < n; ++i) {
+                if (output[i] == '\n') line_count++;
+            }
+            check(found_name, "KEYS output contains 'name'");
+            check(found_age, "KEYS output contains 'age'");
+            check(found_city, "KEYS output contains 'city'");
+            check(line_count == 3, "KEYS outputs exactly 3 lines");
+        }
+    }
+
+    /* Delete one key, verify it's gone */
+    expect(ht, "DELETE name", "DELETED\n");
+    {
+        char line[CLI_MAX_LINE];
+        char output[512] = "";
+        size_t n;
+        FILE *out = tmpfile();
+
+        check(out != NULL, "tmpfile for KEYS after delete");
+        if (out != NULL) {
+            strcpy(line, "KEYS");
+            cli_execute(ht, line, out);
+            rewind(out);
+            n = fread(output, 1, sizeof output - 1, out);
+            output[n] = '\0';
+            fclose(out);
+
+            int found_name = strstr(output, "name") != NULL;
+            int found_age = strstr(output, "age") != NULL;
+            int found_city = strstr(output, "city") != NULL;
+            int line_count = 0;
+            for (size_t i = 0; i < n; ++i) {
+                if (output[i] == '\n') line_count++;
+            }
+            check(found_name == 0, "KEYS does not contain deleted 'name'");
+            check(found_age == 1, "KEYS still contains 'age'");
+            check(found_city == 1, "KEYS still contains 'city'");
+            check(line_count == 2, "KEYS outputs exactly 2 lines after delete");
+        }
+    }
+
+    /* Clear all, verify empty */
+    expect(ht, "CLEAR", "OK\n");
+    expect(ht, "KEYS", "");
+
+    ht_destroy(ht);
+}
+
 int main(void)
 {
     test_parser();
     test_commands();
+    test_keys();
     if (failures > 0) {
         printf("Member 5 CLI tests: %d failure(s)\n", failures);
         return 1;

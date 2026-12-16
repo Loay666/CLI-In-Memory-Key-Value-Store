@@ -22,7 +22,7 @@ Member 7's controller — it never implements its own key-value store.
 ## How the Component Works
 
 The GUI provides:
-- Key/value input fields with SET/GET/EXISTS/DELETE/SIZE/CLEAR/HELP/EXIT buttons
+- Key/value input fields with SET/GET/EXISTS/DELETE/KEYS/SIZE/CLEAR/HELP/EXIT buttons
 - A quick command bar accepting CLI-style commands (e.g. `SET key value`)
 - A result card showing status, message, and returned value
 - A session activity log (capped at 250 rows)

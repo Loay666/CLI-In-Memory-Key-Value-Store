@@ -6,8 +6,10 @@
  */
 
 #include "hash_table.h"
+#include "operations.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -156,6 +158,83 @@ static void test_capacity_and_destroy(void)
     printf("  test_capacity_and_destroy ... done\n");
 }
 
+static void test_keys(void)
+{
+    HashTable *ht = ht_create(0);
+    char **keys = NULL;
+    int count;
+    int i;
+
+    CHECK(ht != NULL);
+    if (ht == NULL) {
+        return;
+    }
+
+    /* Empty table */
+    count = ht_keys(ht, &keys);
+    CHECK(count == 0);
+    CHECK(keys != NULL);
+    CHECK(keys[0] == NULL);
+    free(keys);
+    keys = NULL;
+
+    /* Insert keys */
+    CHECK(ht_set(ht, "alpha", "one") == 1);
+    CHECK(ht_set(ht, "beta", "two") == 1);
+    CHECK(ht_set(ht, "gamma", "three") == 1);
+    CHECK(ht_size(ht) == 3);
+
+    count = ht_keys(ht, &keys);
+    CHECK(count == 3);
+    CHECK(keys != NULL);
+    CHECK(keys[3] == NULL); /* sentinel */
+
+    int found_alpha = 0, found_beta = 0, found_gamma = 0;
+    for (i = 0; i < count; ++i) {
+        if (strcmp(keys[i], "alpha") == 0) found_alpha = 1;
+        if (strcmp(keys[i], "beta") == 0) found_beta = 1;
+        if (strcmp(keys[i], "gamma") == 0) found_gamma = 1;
+        free(keys[i]);
+    }
+    CHECK(found_alpha == 1);
+    CHECK(found_beta == 1);
+    CHECK(found_gamma == 1);
+    free(keys);
+    keys = NULL;
+
+    /* Delete one key */
+    CHECK(ht_delete(ht, "beta") == 1);
+    count = ht_keys(ht, &keys);
+    CHECK(count == 2);
+    found_alpha = 0;
+    found_beta = 0;
+    found_gamma = 0;
+    for (i = 0; i < count; ++i) {
+        if (strcmp(keys[i], "alpha") == 0) found_alpha = 1;
+        if (strcmp(keys[i], "beta") == 0) found_beta = 1;
+        if (strcmp(keys[i], "gamma") == 0) found_gamma = 1;
+        free(keys[i]);
+    }
+    CHECK(found_alpha == 1);
+    CHECK(found_beta == 0);
+    CHECK(found_gamma == 1);
+    free(keys);
+
+    /* Clear all */
+    ht_clear(ht);
+    count = ht_keys(ht, &keys);
+    CHECK(count == 0);
+    CHECK(keys[0] == NULL);
+    free(keys);
+
+    /* Invalid arguments */
+    CHECK(ht_keys(NULL, &keys) == 0);
+    CHECK(ht_keys(ht, NULL) == 0);
+
+    ht_destroy(ht);
+    printf("  test_keys ... done\n");
+}
+
 int main(void)
 {
     printf("Member 8 main tests\n");
@@ -164,6 +243,7 @@ int main(void)
     test_invalid_arguments();
     test_duplicate_key_updates();
     test_capacity_and_destroy();
+    test_keys();
 
     if (g_failures == 0) {
         printf("RESULT: PASS\n");

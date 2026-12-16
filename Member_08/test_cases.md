@@ -24,6 +24,8 @@
 | TC20 | Large dataset | Insert/retrieve many distinct keys | All values correct; no crash |
 | TC21 | Memory cleanup | Exit after populated table | Clean process exit; run under a leak checker |
 | TC22 | Input boundary | Long input line near CLI_MAX_LINE | No crash; defined error/handling |
+| TC23 | KEYS | `KEYS` on empty table, then after SETs, after DELETE, after CLEAR | No output when empty; otherwise one line per stored key; deleted keys absent |
+| TC24 | DEL alias | `DEL key` | Same behaviour as `DELETE key` (`DELETED` / `NOT_FOUND`) |
 
 ## Notes
 
