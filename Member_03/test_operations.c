@@ -9,6 +9,7 @@
 #include "operations.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int g_failures = 0;
@@ -166,6 +167,87 @@ static void test_single_bucket_collisions(void)
     printf("  test_single_bucket_collisions ... done\n");
 }
 
+static void test_keys(void)
+{
+    HashTable *ht = ht_create(0);
+    char **keys = NULL;
+    int count;
+    int i;
+
+    CHECK(ht != NULL);
+    if (ht == NULL) {
+        return;
+    }
+
+    /* Empty table: KEYS returns empty array */
+    count = ht_keys(ht, &keys);
+    CHECK(count == 0);
+    CHECK(keys != NULL);
+    CHECK(keys[0] == NULL);
+    free(keys);
+    keys = NULL;
+
+    /* Insert keys */
+    CHECK(ht_set(ht, "name", "Loay") == 1);
+    CHECK(ht_set(ht, "age", "20") == 1);
+    CHECK(ht_set(ht, "city", "Cairo") == 1);
+    CHECK(ht_size(ht) == 3);
+
+    count = ht_keys(ht, &keys);
+    CHECK(count == 3);
+    CHECK(keys != NULL);
+
+    /* All three keys should be present (order may vary) */
+    CHECK(keys[0] != NULL);
+    CHECK(keys[1] != NULL);
+    CHECK(keys[2] != NULL);
+    CHECK(keys[3] == NULL); /* sentinel */
+
+    /* Verify each expected key is in the array */
+    int found_name = 0, found_age = 0, found_city = 0;
+    for (i = 0; i < count; ++i) {
+        if (strcmp(keys[i], "name") == 0) found_name = 1;
+        if (strcmp(keys[i], "age") == 0) found_age = 1;
+        if (strcmp(keys[i], "city") == 0) found_city = 1;
+        free(keys[i]);
+    }
+    CHECK(found_name == 1);
+    CHECK(found_age == 1);
+    CHECK(found_city == 1);
+    free(keys);
+    keys = NULL;
+
+    /* Delete one key, verify it's gone from KEYS */
+    CHECK(ht_delete(ht, "name") == 1);
+    count = ht_keys(ht, &keys);
+    CHECK(count == 2);
+    found_name = 0;
+    found_age = 0;
+    found_city = 0;
+    for (i = 0; i < count; ++i) {
+        if (strcmp(keys[i], "name") == 0) found_name = 1;
+        if (strcmp(keys[i], "age") == 0) found_age = 1;
+        if (strcmp(keys[i], "city") == 0) found_city = 1;
+        free(keys[i]);
+    }
+    CHECK(found_name == 0);
+    CHECK(found_age == 1);
+    CHECK(found_city == 1);
+    free(keys);
+    keys = NULL;
+
+    /* Clear all, verify empty */
+    ht_clear(ht);
+    count = ht_keys(ht, &keys);
+    CHECK(count == 0);
+    CHECK(keys != NULL);
+    CHECK(keys[0] == NULL);
+    free(keys);
+
+    ht_destroy(ht);
+    printf("  test_keys ... done\n");
+}
+
 int main(void)
 {
     printf("Member 3 operations tests\n");
@@ -175,6 +257,7 @@ int main(void)
     test_multiword_value();
     test_invalid_arguments();
     test_single_bucket_collisions();
+    test_keys();
 
     if (g_failures == 0) {
         printf("RESULT: PASS\n");

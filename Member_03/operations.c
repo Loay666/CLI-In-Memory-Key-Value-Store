@@ -133,3 +133,63 @@ int ht_exists(const HashTable *ht, const char *key)
     entry = *link;
     return (entry != NULL) ? 1 : 0;
 }
+
+int ht_keys(HashTable *ht, char ***out_keys)
+{
+    size_t count = 0;
+    size_t i;
+    size_t j = 0;
+    char **keys = NULL;
+
+    if (ht == NULL || ht->buckets == NULL || out_keys == NULL) {
+        return 0;
+    }
+
+    *out_keys = NULL;
+
+    /* Count keys first. */
+    for (i = 0; i < ht->capacity; ++i) {
+        Entry *e;
+        for (e = ht->buckets[i]; e != NULL; e = e->next) {
+            ++count;
+        }
+    }
+
+    if (count == 0) {
+        /* Empty table: return a valid empty array. */
+        keys = malloc(sizeof(char *));
+        if (keys == NULL) {
+            return 0;
+        }
+        keys[0] = NULL;
+        *out_keys = keys;
+        return 0;
+    }
+
+    keys = malloc((count + 1) * sizeof(char *));
+    if (keys == NULL) {
+        return 0;
+    }
+
+    for (i = 0; i < ht->capacity; ++i) {
+        Entry *e;
+        for (e = ht->buckets[i]; e != NULL; e = e->next) {
+            keys[j] = (char *)malloc(strlen(e->key) + 1);
+            if (keys[j] == NULL) {
+                /* Clean up everything allocated so far. */
+                while (j > 0) {
+                    --j;
+                    free(keys[j]);
+                }
+                free(keys);
+                return 0;
+            }
+            strcpy(keys[j], e->key);
+            ++j;
+        }
+    }
+
+    keys[count] = NULL; /* sentinel */
+    *out_keys = keys;
+    return (int)count;
+}

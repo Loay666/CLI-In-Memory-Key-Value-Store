@@ -31,7 +31,7 @@ The core is deliberately layered so that each member owns one concern:
 
 - **Member 01** — `HashTable` data structure and lifecycle.
 - **Member 02** — hash function (FNV-1a) and bucket mapping.
-- **Member 03** — `SET`, `GET`, `EXISTS` CRUD operations.
+- **Member 03** — `SET`, `GET`, `EXISTS`, `KEYS` CRUD operations.
 - **Member 04** — `DELETE`, `SIZE`, `CLEAR` memory management.
 - **Member 05** — CLI loop, command parsing, output (plus `--json` mode for GUI).
 - **Member 06** — Tkinter frontend.
@@ -111,10 +111,15 @@ GET name             → VALUE Loay
 EXISTS name          → 1
 SET name Ahmed       → OK
 GET name             → VALUE Ahmed
-DELETE name          → DELETED
+KEYS                 → name
+DEL name             → DELETED
 SIZE                 → 0
 EXIT                 → BYE
 ```
+
+`KEYS` prints every stored key, one per line, in hash-table traversal order
+(bucket order, then chain order within each bucket); it prints nothing when
+the table is empty. `DEL` is an alias of `DELETE`.
 
 ## Testing Instructions
 
@@ -133,7 +138,40 @@ python Member_06/test_ui_frontend.py
 
 # GUI integration tests (Python, fake C process)
 python Member_07/test_gui_integration.py
+
+# Performance benchmark (writes performance_results.csv)
+python Member_08/performance_test.py Integration/build/bin/kvstore.exe
 ```
+
+## GUI Instructions
+
+Requires Python 3.10+ with Tkinter (included in standard desktop Python
+installations; no pip packages needed).
+
+```powershell
+# Build the C backend first (see Build Instructions), then:
+python Member_06/app.py
+
+# Options:
+python Member_06/app.py --live   # require the real C-process backend
+python Member_06/app.py --mock   # force the development-only mock backend
+```
+
+The GUI launches Member 7's controller, which starts
+`Integration/build/bin/kvstore.exe --json` as a persistent child process.
+All data lives in the C hash table; Python never stores key-value pairs. The
+GUI provides SET/GET/EXISTS/DELETE/KEYS/SIZE/CLEAR buttons, a quick-command
+bar, a latest-response panel and a session activity log.
+
+## Limitations
+
+- **Fixed capacity:** the hash table does not resize automatically. The
+  default capacity is 16 buckets (`HT_DEFAULT_CAPACITY`); `ht_create(n)`
+  accepts a custom capacity. Large datasets on a small capacity produce long
+  collision chains and degrade toward O(n) per operation.
+- The GUI needs a desktop display (Tkinter) and a prior `make build`.
+- AddressSanitizer/Valgrind are unavailable on the MinGW toolchain; memory
+  correctness is covered by deterministic fault-injection tests instead.
 
 ## Documentation
 
@@ -143,6 +181,7 @@ python Member_07/test_gui_integration.py
 - `docs/report/introduction.md` — Project introduction
 - `docs/report/conclusion.md` — Conclusion and status
 - `docs/report/references.md` — References
+- `docs/PROJECT_REPORT.md` — Complete academic project report
 - `docs/screenshots/` — Screenshots directory marker
 
 ## Repository Structure

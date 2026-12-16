@@ -16,8 +16,8 @@ Member 5 (C CLI) ──► Members 1–4 (C HashTable Core)
 
 ### Architectural Rules Honored
 - **Zero Python hash table in production:** `ui.py` has no key-value dictionary of its own. All state resides behind `StoreController`.
-- **Development-only mock isolation:** `DevMockController` lives in `app.py` purely so Member 6 can build and verify the UI while Member 7's `controller.py` is empty (0 bytes). Once Member 7 implements `controller.py`, `app.py` automatically loads it (and `--live` enforces it).
-- **No C API changes:** No files under `src/` or `tests/` are modified, and the GUI never assumes undocumented operations like `LIST` or `KEYS`.
+- **Development-only mock isolation:** `DevMockController` lives in `app.py` purely as a fallback for development/testing. In production `app.py` loads Member 7's real `controller.py` (and `--live` enforces it).
+- **No C API changes:** No files under `Member_0*/` C sources are modified by the GUI; every operation goes through Member 7's controller.
 - **Standard library only:** Uses Python 3 `tkinter` and `ttk` (`clam` theme) with zero third-party `pip` dependencies.
 
 ---
@@ -30,7 +30,7 @@ Member 5 (C CLI) ──► Members 1–4 (C HashTable Core)
 +-----------------------------------------------------------------------+
 | Store Operations                                                      |
 | Key (non-empty): [________________]  Value (empty allowed): [_______] |
-| [SET] [GET] [EXISTS] [DELETE] [SIZE] [CLEAR]            [HELP] [EXIT] |
+| [SET] [GET] [EXISTS] [DELETE] [KEYS] [SIZE] [CLEAR]   [HELP] [EXIT] |
 | Quick Command:   [____________________________________] [Run Command] |
 +-----------------------------------------------------------------------+
 | Latest Response                                          [Copy Value] |
@@ -47,8 +47,8 @@ Member 5 (C CLI) ──► Members 1–4 (C HashTable Core)
 1. **Header Bar:** Displays the application title and live `Entries: N` badge refreshed via `controller.size()`.
 2. **Store Operations Card:**
    - **Key & Value inputs** with keyboard shortcuts (`Enter` in Key triggers `GET`, `Enter` in Value triggers `SET`).
-   - **Action buttons** for every operation in the C contract: `SET`, `GET`, `EXISTS`, `DELETE`, `SIZE`, `CLEAR` (protected by confirmation prompt), `HELP` (`F1`), and `EXIT`.
-   - **Quick Command Bar:** Accepts CLI-style single-line commands (`SET key value`, `SET key ""`, `GET key`, `EXISTS key`, `DELETE key`, `SIZE`, `CLEAR`, `HELP`, `EXIT`) and parses them via `parse_cli_command()`.
+   - **Action buttons** for every operation in the C contract: `SET`, `GET`, `EXISTS`, `DELETE`, `KEYS`, `SIZE`, `CLEAR` (protected by confirmation prompt), `HELP` (`F1`), and `EXIT`.
+   - **Quick Command Bar:** Accepts CLI-style single-line commands (`SET key value`, `SET key ""`, `GET key`, `EXISTS key`, `DELETE key`, `KEYS`, `SIZE`, `CLEAR`, `HELP`, `EXIT`) and parses them via `parse_cli_command()`.
 3. **Latest Response Card:** Separates status (`STORED`, `FOUND`, `NOT FOUND`, `EXISTS (1)`, `ABSENT (0)`, `DELETED`, `ERROR`, `BACKEND ERROR`), message, and returned value, plus a **Copy Value** button.
 4. **Session Activity Log (`ttk.Treeview`):** Records commands executed during the GUI session (capped at 250 rows). Double-clicking any entry copies its key back into the `Key` field. `Clear UI Log` (`Ctrl+L`) clears only the visual history table, never the C hash table.
 5. **Custom Icon Asset (`assets/app_icon.png`):** 64×64 PNG emblem loaded via `tk.PhotoImage` (with safe fallback if unavailable).
@@ -64,13 +64,13 @@ Member 5 (C CLI) ──► Members 1–4 (C HashTable Core)
 | Missing key returns `NULL` | Displayed clearly as `NOT FOUND` with `NULL (key not found)`, distinct from a stored empty value `""`. |
 | Duplicate key updates existing entry | `SET` updates the value and updates `Entries: N` from the controller response without inflating size. |
 | `ht_clear()` keeps table allocated | `CLEAR` prompts for confirmation, invokes `controller.clear()`, and resets `Entries: 0`. |
-| No `LIST` / `KEYS` function in API | The UI maintains a **Session Activity Log** of operations rather than pretending to enumerate the C hash table. |
+| `KEYS` enumerates all stored keys | The `KEYS` button/quick command calls `controller.keys()` and displays every key returned by the real C backend; an empty table shows "The table is empty." The UI never keeps its own key list. |
 
 ---
 
 ## 4. Member 6 ↔ Member 7 Controller Interface
 
-Member 6 expects Member 7's `gui/MEMBER_7 - GUI BACKEND & INTEGRATION/controller.py` to expose `KVStoreController` (or `StoreController` / `Controller`) implementing:
+Member 6 expects Member 7's `Member_07/controller.py` to expose `KVStoreController` (or `StoreController` / `Controller`) implementing:
 
 ```python
 set(key: str, value: str) -> ControllerResponse | dict
@@ -78,12 +78,13 @@ get(key: str) -> ControllerResponse | dict
 exists(key: str) -> ControllerResponse | dict
 delete(key: str) -> ControllerResponse | dict
 size() -> ControllerResponse | dict
+keys() -> ControllerResponse | dict
 clear() -> ControllerResponse | dict
 is_connected() -> bool
 close() -> None
 ```
 
-`Member7ControllerAdapter` in `app.py` normalizes either `ControllerResponse` instances or plain dictionaries (`ok`/`success`, `command`, `message`, `value`, `exists`, `deleted`, `size`, `raw`).
+`Member7ControllerAdapter` in `app.py` normalizes either `ControllerResponse` instances or plain dictionaries (`ok`/`success`, `command`, `message`, `value`, `exists`, `deleted`, `size`, `keys`, `raw`).
 
 ---
 
@@ -97,16 +98,10 @@ close() -> None
 ## 6. Verification and Integration Mapping
 
 ### Verification
-- `python -m py_compile member6/app.py member6/ui.py member6/test_ui_frontend.py`
-- `python -m unittest discover -s member6 -p "test_*.py" -v`
+- `python -m py_compile Member_06/app.py Member_06/ui.py Member_06/test_ui_frontend.py`
+- `python Member_06/test_ui_frontend.py`
 
-### Official Repository Path Mapping (for Team Integration)
+### Repository Layout
 
-When merging Member 6's files from `member6/` into the main repository tree:
-
-| Staging File (`member6/`) | Official Repository Destination |
-|---|---|
-| `member6/app.py` | `gui/MEMBER_6 - GUI FRONTEND/app.py` |
-| `member6/ui.py` | `gui/MEMBER_6 - GUI FRONTEND/ui.py` |
-| `member6/assets/app_icon.png` | `gui/MEMBER_6 - GUI FRONTEND/assets/app_icon.png` |
-| `member6/gui_design.md` | `docs/MEMBER_6 - GUI REPORT/gui_design.md` |
+Member 6's files live directly in `Member_06/` (`app.py`, `ui.py`,
+`test_ui_frontend.py`, `assets/app_icon.png`, `gui_design.md`, `README.md`).

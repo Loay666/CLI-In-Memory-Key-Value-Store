@@ -74,7 +74,8 @@ Command parse_command(char *line)
 
     if (equals_ignore_case(name, "GET")) {
         cmd.type = CMD_GET;
-    } else if (equals_ignore_case(name, "DELETE")) {
+    } else if (equals_ignore_case(name, "DELETE") ||
+               equals_ignore_case(name, "DEL")) {
         cmd.type = CMD_DELETE;
     } else if (equals_ignore_case(name, "EXISTS")) {
         cmd.type = CMD_EXISTS;
@@ -82,6 +83,8 @@ Command parse_command(char *line)
         cmd.type = CMD_SIZE;
     } else if (equals_ignore_case(name, "CLEAR")) {
         cmd.type = CMD_CLEAR;
+    } else if (equals_ignore_case(name, "KEYS")) {
+        cmd.type = CMD_KEYS;
     } else if (equals_ignore_case(name, "HELP")) {
         cmd.type = CMD_HELP;
     } else if (equals_ignore_case(name, "EXIT")) {

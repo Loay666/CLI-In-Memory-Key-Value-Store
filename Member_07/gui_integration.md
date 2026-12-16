@@ -8,48 +8,50 @@ it must not implement or store a second key-value table.
 
 ## Architecture
 
-Tkinter frontend (M6) -> `KVController` (M7) -> one persistent C CLI process
-(M5) -> C hash-table modules (M1–M4).
+Tkinter frontend (M6) -> `KVStoreController` (M7) -> one persistent C CLI
+process (M5) -> C hash-table modules (M1–M4).
 
 The controller starts the executable once, writes requests to standard input,
 reads one response per request from standard output, and keeps the process
 alive until the GUI closes.
 
-## Proposed protocol — agreement with Member 5 required
+## Protocol (implemented by Member 5's `--json` mode)
 
-The README says the exact request/response encoding must be agreed by M5 and
-M7. This implementation proposes UTF-8 JSON Lines: exactly one JSON object per
-line, terminated by `\n`. In `--json` mode the C program must not print prompts,
-banners, debug messages, or other text to stdout. Diagnostics go to stderr.
+The transport is UTF-8 JSON Lines: exactly one JSON object per line, terminated
+by `\n`. In `--json` mode the C program prints no prompts, banners, or other
+text to stdout. Diagnostics go to stderr.
 
 Every request contains `version: 1` and `command`:
 
 - `SET`: `{ "version": 1, "command": "SET", "key": "name", "value": "Ali" }`
 - `GET`: `{ "version": 1, "command": "GET", "key": "name" }`
-- `DELETE`: `{ "version": 1, "command": "DELETE", "key": "name" }`
+- `DELETE` (alias `DEL`): `{ "version": 1, "command": "DELETE", "key": "name" }`
 - `EXISTS`: `{ "version": 1, "command": "EXISTS", "key": "name" }`
-- `SIZE`, `CLEAR`, `HELP`, `EXIT`: command only.
+- `SIZE`, `CLEAR`, `KEYS`, `HELP`, `EXIT`: command only.
 
 Every response contains `version: 1` and boolean `ok`. Successful responses
-may include `message`, `value`, `exists`, or `size`. Failed responses contain a
-human-readable `error`, e.g. `{ "version": 1, "ok": false, "error": "key not found" }`.
-An empty key is invalid; an empty value is valid. The C side must correctly
-escape JSON strings so quotes, backslashes, control characters and Unicode
+may include `message`, `value`, `exists`, `deleted`, `size`, and — for `KEYS` —
+a `keys` array, e.g.
+`{ "version": 1, "ok": true, "command": "KEYS", "keys": ["name", "age"], "size": 2 }`.
+Failed responses contain a human-readable `error`, e.g.
+`{ "version": 1, "ok": false, "error": "key not found" }`.
+An empty key is invalid; an empty value is valid. The C side correctly escapes
+JSON strings so quotes, backslashes, control characters and Unicode
 round-trip. `EXIT` returns a success response and then terminates the process.
 
-The executable is expected at `build/bin/kvstore` (Windows:
-`build/bin/kvstore.exe`) and must accept `--json`. Confirm this contract with M5
-before final integration; the C CLI files are currently unimplemented.
+The executable is at `Integration/build/bin/kvstore.exe` (built by
+`Integration/Makefile`) and accepts `--json`.
 
 ## Frontend usage
 
 ```python
-from controller import KVController
+from controller import KVStoreController
 
-controller = KVController()
+controller = KVStoreController()
 try:
     controller.set("name", "Ali")
     value = controller.get("name")["value"]
+    keys = controller.keys()["keys"]
 finally:
     controller.close()
 ```
@@ -76,10 +78,9 @@ Python installations and is not a pip dependency.
 Run from the repository root:
 
 ```bash
-python -m unittest discover -s "tests/MEMBER_7 - GUI INTEGRATION TESTS" -v
+python -m unittest Member_07/test_gui_integration.py -v
 ```
 
 Tests use a small protocol-compatible child process to validate encoding,
-parsing, persistent communication, CRUD calls, empty values and C-reported
-errors. They do not claim real C integration; that requires M5 to implement
-and agree to this protocol.
+parsing, persistent communication, CRUD calls, KEYS, empty values and
+C-reported errors.

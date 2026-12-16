@@ -65,11 +65,12 @@ class ParseCliCommandTests(unittest.TestCase):
         self.assertEqual(parse_cli_command("del alpha"), ("DELETE", ("alpha",)))
         self.assertEqual(parse_cli_command("size"), ("SIZE", ()))
         self.assertEqual(parse_cli_command("clear"), ("CLEAR", ()))
+        self.assertEqual(parse_cli_command("keys"), ("KEYS", ()))
         self.assertEqual(parse_cli_command("help"), ("HELP", ()))
         self.assertEqual(parse_cli_command("quit"), ("EXIT", ()))
 
     def test_parse_invalid_commands_raise_value_error(self) -> None:
-        for bad in ("", "   ", "GET", "SIZE extra", "NOOP x", "GET a b"):
+        for bad in ("", "   ", "GET", "SIZE extra", "KEYS extra", "NOOP x", "GET a b"):
             with self.assertRaises(ValueError):
                 parse_cli_command(bad)
 
@@ -125,6 +126,46 @@ class KVStoreUITests(unittest.TestCase):
 
         self.ui.handle_exists()
         self.assertEqual(self.ui.result_status_var.get(), "ABSENT (0)")
+
+    def test_keys_ui(self) -> None:
+        # Empty table: KEYS returns empty
+        self.ui.handle_keys()
+        self.assertEqual(self.ui.result_status_var.get(), "KEYS")
+        self.assertEqual(self.ui.result_message_var.get(), "The table is empty.")
+
+        # Insert keys via quick command
+        self.ui.quick_cmd_var.set("SET name Omar")
+        self.ui.handle_quick_command()
+        self.ui.quick_cmd_var.set("SET age 20")
+        self.ui.handle_quick_command()
+        self.ui.quick_cmd_var.set("SET city Cairo")
+        self.ui.handle_quick_command()
+
+        # KEYS should show all 3 keys
+        self.ui.handle_keys()
+        self.assertEqual(self.ui.result_status_var.get(), "KEYS")
+        self.assertEqual(self.ui.size_var.get(), "Entries: 3")
+        self.assertIn("name", self.ui.result_value_var.get())
+        self.assertIn("age", self.ui.result_value_var.get())
+        self.assertIn("city", self.ui.result_value_var.get())
+
+        # Delete one key
+        self.ui.key_var.set("name")
+        self.ui.handle_delete()
+        self.ui.handle_keys()
+        self.assertEqual(self.ui.size_var.get(), "Entries: 2")
+        message = self.ui.result_value_var.get()
+        self.assertNotIn("name", message)
+        self.assertIn("age", message)
+        self.assertIn("city", message)
+
+        # Clear all
+        self.clear_confirmed = True
+        self.ui.quick_cmd_var.set("CLEAR")
+        self.ui.handle_quick_command()
+        self.ui.handle_keys()
+        self.assertEqual(self.ui.size_var.get(), "Entries: 0")
+        self.assertEqual(self.ui.result_message_var.get(), "The table is empty.")
 
     def test_empty_key_rejected_and_empty_value_supported(self) -> None:
         self.ui.key_var.set("")
@@ -231,6 +272,9 @@ class ErrorResilienceAndWiringTests(unittest.TestCase):
             def clear(self) -> dict:
                 return {"ok": True, "message": "cleared", "size": 0}
 
+            def keys(self) -> dict:
+                return {"ok": True, "command": "KEYS", "keys": ["a", "b"], "size": 2}
+
         adapter = Member7ControllerAdapter(DictBackend())
         self.assertTrue(adapter.set("a", "b").ok)
         self.assertEqual(adapter.get("a").value, "val")
@@ -239,6 +283,9 @@ class ErrorResilienceAndWiringTests(unittest.TestCase):
         self.assertEqual(adapter.size().size, 0)
         self.assertTrue(adapter.clear().ok)
         self.assertTrue(adapter.is_connected())
+        keys_resp = adapter.keys()
+        self.assertTrue(keys_resp.ok)
+        self.assertEqual(keys_resp.keys, ["a", "b"])
 
 
 if __name__ == "__main__":

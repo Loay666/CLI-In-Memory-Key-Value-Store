@@ -96,16 +96,20 @@ Building a key-value store as a team raises several concrete problems:
 ## Intended audience
 
 This report is written for the course instructor, the eight project members,
-and any developer who needs to compile, test or extend the store. Member 1's
-sections are complete; sections that describe Members 2–8 state the required
-contract and note that their implementations are pending.
+and any developer who needs to compile, test or extend the store. All eight
+members have since implemented their modules; `docs/report/architecture.md`
+documents the shared contracts they were built against, and
+`docs/PROJECT_REPORT.md` is the complete academic project report for the
+integrated system.
 
 ## Document map
 
 - `docs/report/architecture.md` — system architecture, data structure, module
   boundaries, shared API and per-member integration instructions.
 - `docs/report/conclusion.md` — project goals versus the actual current state.
+- `docs/PROJECT_REPORT.md` — complete academic project report (requirements,
+  design, implementation, testing, results, limitations).
 - `docs/report/references.md` — sources for C, GCC, hash tables, separate
   chaining, Python and Tkinter.
-- `docs/MEMBER_1 - ARCHITECTURE/architecture.png` — layered architecture.
-- `docs/MEMBER_1 - ARCHITECTURE/flowchart.png` — command execution flow.
+- `Member_01/architecture.png` — layered architecture.
+- `Member_01/flowchart.png` — command execution flow.

@@ -80,7 +80,7 @@
  * ---------------------------------------------------------------------------
  *   Member 1  hash_table.c : ht_create(), ht_destroy()
  *   Member 2  hash.c       : ht_hash(), ht_bucket_index()
- *   Member 3  operations.c : ht_set(), ht_get(), ht_exists()
+ *   Member 3  operations.c : ht_set(), ht_get(), ht_exists(), ht_keys()
  *   Member 4  management.c : ht_delete(), ht_size(), ht_clear()
  *
  * ---------------------------------------------------------------------------

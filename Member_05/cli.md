@@ -3,16 +3,18 @@
 ## Scope
 
 Member 5 owns the command-line interface: `main.c`, `cli.h`, `cli.c`,
-`parser.h`, `parser.c` in `src/MEMBER_5 - CLI & COMMAND PARSER/`. The CLI
+`parser.h`, `parser.c` in `Member_05/`. The CLI
 creates exactly one `HashTable` per process with `ht_create()` and destroys it
 with `ht_destroy()` on exit. Parsing lives in `parser.c`, command dispatch and
 output in `cli.c`; `main.c` only starts the loop.
 
 ## Commands
 
-`SET key value`, `GET key`, `DELETE key`, `EXISTS key`, `SIZE`, `CLEAR`,
-`HELP`, `EXIT`. Commands are case-insensitive. `SET key ""` stores an empty
-value; empty keys are rejected. Duplicate `SET` updates the existing key.
+`SET key value`, `GET key`, `DELETE key` (alias `DEL key`), `KEYS`,
+`EXISTS key`, `SIZE`, `CLEAR`, `HELP`, `EXIT`. Commands are case-insensitive.
+`SET key ""` stores an empty value; empty keys are rejected. Duplicate `SET`
+updates the existing key. `KEYS` prints every stored key (one per line, in
+hash-table traversal order) and prints nothing when the table is empty.
 
 ## Modes
 
@@ -25,7 +27,9 @@ value; empty keys are rejected. Duplicate `SET` updates the existing key.
 
 JSON mode parses structured request objects and emits structured responses
 (including `size`, `exists`, `deleted`, `value`, `error` fields), with JSON
-string escaping for keys and values.
+string escaping for keys and values. A `KEYS` request returns
+`"keys": ["...", ...]` (empty array when the table is empty); a `DEL` request
+is accepted as an alias of `DELETE`.
 
 ## Behaviour
 
@@ -35,5 +39,5 @@ allocation failure.
 
 ## Tests
 
-`tests/MEMBER_5 - CLI TESTS/test_cli.c` covers the parser and command-level
-behaviour (SET/GET/DELETE/EXISTS/SIZE/CLEAR/HELP/EXIT/unknown/invalid).
+`Member_05/test_cli.c` covers the parser and command-level
+behaviour (SET/GET/DELETE/DEL/KEYS/EXISTS/SIZE/CLEAR/HELP/EXIT/unknown/invalid).

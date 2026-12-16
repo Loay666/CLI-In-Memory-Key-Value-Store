@@ -3,7 +3,7 @@
 ## Scope
 
 Member 4 owns `ht_delete()`, `ht_size()` and `ht_clear()` implemented in
-`src/MEMBER_4 - MEMORY MANAGEMENT/management.c` with header `management.h`.
+`Member_04/management.c` with header `management.h`.
 The module builds on Member 1's `HashTable` and Member 2's `ht_bucket_index()`,
 and follows the contract in `hash_table.h`. `ht_destroy()` is intentionally NOT
 implemented here; it is owned by Member 1.
@@ -25,6 +25,6 @@ once; `ht_clear()` releases all entries while keeping the table allocated.
 
 ## Tests
 
-`tests/MEMBER_4 - MEMORY TESTS/test_memory.c` covers delete/size, invalid and
+`Member_04/test_memory.c` covers delete/size, invalid and
 missing-key deletion, clear keeping the table allocated and reusable, and
 clear-then-destroy of a populated table.
