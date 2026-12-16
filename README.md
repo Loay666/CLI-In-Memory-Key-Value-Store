@@ -93,51 +93,27 @@ with zero warnings.
 
 ## Run Instructions
 
-```powershell
-# Run the CLI interactively
-mingw32-make -f Integration/Makefile run
+# Build
+Push-Location .\Integration
+mingw32-make clean
+mingw32-make build
 
-# Or run directly
-Integration/build/bin/kvstore.exe
+# Run C CLI
+mingw32-make run
 
-# JSON Lines mode (GUI protocol)
-Integration/build/bin/kvstore.exe --json
-```
+# Run C tests
+mingw32-make test
 
-**Example session:**
-```
-SET name Loay        → OK
-GET name             → VALUE Loay
-EXISTS name          → 1
-SET name Ahmed       → OK
-GET name             → VALUE Ahmed
-KEYS                 → name
-DEL name             → DELETED
-SIZE                 → 0
-EXIT                 → BYE
-```
+Pop-Location
 
-`KEYS` prints every stored key, one per line, in hash-table traversal order
-(bucket order, then chain order within each bucket); it prints nothing when
-the table is empty. `DEL` is an alias of `DELETE`.
-
-## Testing Instructions
-
-```powershell
-# Full C test suite (Members 1–8)
-mingw32-make -f Integration/Makefile test
-
-# Member 1 only (lifecycle + fault injection)
-mingw32-make -f Integration/Makefile member1-test
-
-# Process-level CLI tests (Python)
+# Run Python CLI tests
 python Member_08/test_cli.py Integration/build/bin/kvstore.exe
 
-# GUI frontend tests (Python, mock backend)
-python Member_06/test_ui_frontend.py
+# Run GUI
+python Member_06/app.py --live
 
-# GUI integration tests (Python, fake C process)
-python Member_07/test_gui_integration.py
+# Run GUI in mock mode (development only)
+python Member_06/app.py --mock
 
 # Performance benchmark (writes performance_results.csv)
 python Member_08/performance_test.py Integration/build/bin/kvstore.exe
