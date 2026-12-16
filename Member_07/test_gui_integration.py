@@ -6,7 +6,7 @@ import textwrap
 import unittest
 from pathlib import Path
 
-GUI_DIR = Path(__file__).resolve().parents[2] / "gui" / "MEMBER_7 - GUI BACKEND & INTEGRATION"
+GUI_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(GUI_DIR))
 from controller import KVController, CCommandError
 from protocol import ProtocolError, encode_request, decode_response

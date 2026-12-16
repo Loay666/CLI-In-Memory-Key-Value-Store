@@ -3,16 +3,9 @@
 # =============================================================================
 # Build system for the eight-member project.
 #
-# Member 1 owns this Makefile. The rules for Members 2-5 and 8 are already in
-# place so that their implementations can be dropped into their assigned files
-# and linked without editing this file. A preflight on `make build` and
-# `make test` reports empty pending files and exits non-zero; the build is
-# intentionally NOT allowed to report success while required modules are
-# missing.
-#
-# Directory names contain spaces. Source paths therefore use escaped spaces in
-# prerequisites and quoted paths in recipes. Object files live under build/ so
-# that no generated path contains a space.
+# Source files are organized by member contribution under Member_01..Member_08.
+# The integrated application is built from the Integration/ directory.
+# Object files live under build/ so that no generated path contains a space.
 #
 # Verified with GNU Make on Windows (cmd.exe) and POSIX sh. Use `mingw32-make`
 # on Windows if `make` is not available.
@@ -33,25 +26,21 @@ BUILD_DIR := build
 OBJ := $(BUILD_DIR)/obj
 BIN := $(BUILD_DIR)/bin
 
-M1_INC := -I"src/MEMBER_1 - HASH TABLE CORE"
-M2_INC := -I"src/MEMBER_2 - HASH FUNCTION"
-M3_INC := -I"src/MEMBER_3 - CRUD OPERATIONS"
-M4_INC := -I"src/MEMBER_4 - MEMORY MANAGEMENT"
-M5_INC := -I"src/MEMBER_5 - CLI & COMMAND PARSER"
-INCLUDES := $(M1_INC) $(M2_INC) $(M3_INC) $(M4_INC) $(M5_INC)
+# Member source directories (relative to Integration/).
+M1_DIR := ../Member_01
+M2_DIR := ../Member_02
+M3_DIR := ../Member_03
+M4_DIR := ../Member_04
+M5_DIR := ../Member_05
+M8_DIR := ../Member_08
 
-# Human-readable source paths used inside recipes (quoted).
-M1_DIR := src/MEMBER_1 - HASH TABLE CORE
-M2_DIR := src/MEMBER_2 - HASH FUNCTION
-M3_DIR := src/MEMBER_3 - CRUD OPERATIONS
-M4_DIR := src/MEMBER_4 - MEMORY MANAGEMENT
-M5_DIR := src/MEMBER_5 - CLI & COMMAND PARSER
-T1_DIR := tests/MEMBER_1 - HASH TABLE CORE
-T2_DIR := tests/MEMBER_2 - HASH TESTS
-T3_DIR := tests/MEMBER_3 - OPERATIONS TESTS
-T4_DIR := tests/MEMBER_4 - MEMORY TESTS
-T5_DIR := tests/MEMBER_5 - CLI TESTS
-T8_DIR := tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE
+# Include paths for the C compiler.
+M1_INC := -I"$(M1_DIR)"
+M2_INC := -I"$(M2_DIR)"
+M3_INC := -I"$(M3_DIR)"
+M4_INC := -I"$(M4_DIR)"
+M5_INC := -I"$(M5_DIR)"
+INCLUDES := $(M1_INC) $(M2_INC) $(M3_INC) $(M4_INC) $(M5_INC)
 
 # -----------------------------------------------------------------------------
 # Platform-specific helpers
@@ -105,17 +94,17 @@ all: build
 # compiler error and makes the pending modules explicit.
 check-modules:
 	@echo "Checking required C module files (Members 2-5)..."
-	$(call CHECK_FILE,src/MEMBER_2 - HASH FUNCTION/hash.h)
-	$(call CHECK_FILE,src/MEMBER_2 - HASH FUNCTION/hash.c)
-	$(call CHECK_FILE,src/MEMBER_3 - CRUD OPERATIONS/operations.h)
-	$(call CHECK_FILE,src/MEMBER_3 - CRUD OPERATIONS/operations.c)
-	$(call CHECK_FILE,src/MEMBER_4 - MEMORY MANAGEMENT/management.h)
-	$(call CHECK_FILE,src/MEMBER_4 - MEMORY MANAGEMENT/management.c)
-	$(call CHECK_FILE,src/MEMBER_5 - CLI & COMMAND PARSER/main.c)
-	$(call CHECK_FILE,src/MEMBER_5 - CLI & COMMAND PARSER/cli.h)
-	$(call CHECK_FILE,src/MEMBER_5 - CLI & COMMAND PARSER/cli.c)
-	$(call CHECK_FILE,src/MEMBER_5 - CLI & COMMAND PARSER/parser.h)
-	$(call CHECK_FILE,src/MEMBER_5 - CLI & COMMAND PARSER/parser.c)
+	$(call CHECK_FILE,$(M2_DIR)/hash.h)
+	$(call CHECK_FILE,$(M2_DIR)/hash.c)
+	$(call CHECK_FILE,$(M3_DIR)/operations.h)
+	$(call CHECK_FILE,$(M3_DIR)/operations.c)
+	$(call CHECK_FILE,$(M4_DIR)/management.h)
+	$(call CHECK_FILE,$(M4_DIR)/management.c)
+	$(call CHECK_FILE,$(M5_DIR)/main.c)
+	$(call CHECK_FILE,$(M5_DIR)/cli.h)
+	$(call CHECK_FILE,$(M5_DIR)/cli.c)
+	$(call CHECK_FILE,$(M5_DIR)/parser.h)
+	$(call CHECK_FILE,$(M5_DIR)/parser.c)
 	@echo "All required C module files are present."
 
 build: check-modules
@@ -133,21 +122,19 @@ member1-test: $(BIN)/member1_test$(EXEEXT) $(BIN)/member1_fault_test$(EXEEXT)
 	@"$(BIN)/member1_fault_test$(EXEEXT)"
 	@echo "Member 1 tests: PASS"
 
-# Full test target: runs Member 1 tests and then the Member 2-8 suites. Until
-# those modules are implemented this target reports the pending files and
-# exits non-zero, which is the intended, honest behaviour.
+# Full test target: runs Member 1 tests and then the Member 2-8 suites.
 test: member1-test module-tests
 
 check-test-modules:
 	@echo "Checking required C test files (Members 2-5 and 8)..."
-	$(call CHECK_FILE,tests/MEMBER_2 - HASH TESTS/test_hash.c)
-	$(call CHECK_FILE,tests/MEMBER_3 - OPERATIONS TESTS/test_operations.c)
-	$(call CHECK_FILE,tests/MEMBER_4 - MEMORY TESTS/test_memory.c)
-	$(call CHECK_FILE,tests/MEMBER_5 - CLI TESTS/test_cli.c)
-	$(call CHECK_FILE,tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/test_main.c)
-	$(call CHECK_FILE,tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/test_integration.c)
-	$(call CHECK_FILE,tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/test_stress.c)
-	$(call CHECK_FILE,tests/MEMBER_8 - SYSTEM TESTING & PERFORMANCE/benchmark.c)
+	$(call CHECK_FILE,$(M2_DIR)/test_hash.c)
+	$(call CHECK_FILE,$(M3_DIR)/test_operations.c)
+	$(call CHECK_FILE,$(M4_DIR)/test_memory.c)
+	$(call CHECK_FILE,$(M5_DIR)/test_cli.c)
+	$(call CHECK_FILE,$(M8_DIR)/test_main.c)
+	$(call CHECK_FILE,$(M8_DIR)/test_integration.c)
+	$(call CHECK_FILE,$(M8_DIR)/test_stress.c)
+	$(call CHECK_FILE,$(M8_DIR)/benchmark.c)
 	@echo "All required C test files are present."
 
 module-tests: check-test-modules
@@ -190,69 +177,57 @@ help:
 # -----------------------------------------------------------------------------
 # Member 1 sources (implemented)
 # -----------------------------------------------------------------------------
-$(OBJ)/hash_table.o: src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.c \
-                     src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/hash_table.o: $(M1_DIR)/hash_table.c $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(M1_INC) -MMD -MP \
 		-c "$(M1_DIR)/hash_table.c" -o "$@"
 
 # Fault-injected copy of the same production source. Only the allocator names
 # are redirected; the implementation is byte-for-byte the real Member 1 code.
-$(OBJ)/hash_table_fault.o: src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.c \
-                           src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/hash_table_fault.o: $(M1_DIR)/hash_table.c $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(M1_INC) -MMD -MP \
 		-Dmalloc=fault_malloc -Dcalloc=fault_calloc -Dfree=fault_free \
 		-c "$(M1_DIR)/hash_table.c" -o "$@"
 
 # -----------------------------------------------------------------------------
-# Member 2 sources (pending)
+# Member 2 sources
 # -----------------------------------------------------------------------------
-$(OBJ)/hash.o: src/MEMBER_2\ -\ HASH\ FUNCTION/hash.c \
-               src/MEMBER_2\ -\ HASH\ FUNCTION/hash.h \
-               src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/hash.o: $(M2_DIR)/hash.c $(M2_DIR)/hash.h $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
 		-c "$(M2_DIR)/hash.c" -o "$@"
 
 # -----------------------------------------------------------------------------
-# Member 3 sources (pending)
+# Member 3 sources
 # -----------------------------------------------------------------------------
-$(OBJ)/operations.o: src/MEMBER_3\ -\ CRUD\ OPERATIONS/operations.c \
-                     src/MEMBER_3\ -\ CRUD\ OPERATIONS/operations.h \
-                     src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/operations.o: $(M3_DIR)/operations.c $(M3_DIR)/operations.h $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
 		-c "$(M3_DIR)/operations.c" -o "$@"
 
 # -----------------------------------------------------------------------------
-# Member 4 sources (pending)
+# Member 4 sources
 # -----------------------------------------------------------------------------
-$(OBJ)/management.o: src/MEMBER_4\ -\ MEMORY\ MANAGEMENT/management.c \
-                     src/MEMBER_4\ -\ MEMORY\ MANAGEMENT/management.h \
-                     src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/management.o: $(M4_DIR)/management.c $(M4_DIR)/management.h $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
 		-c "$(M4_DIR)/management.c" -o "$@"
 
 # -----------------------------------------------------------------------------
-# Member 5 sources (pending)
+# Member 5 sources
 # -----------------------------------------------------------------------------
-$(OBJ)/main.o: src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/main.c \
-               src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/cli.h
+$(OBJ)/main.o: $(M5_DIR)/main.c $(M5_DIR)/cli.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
 		-c "$(M5_DIR)/main.c" -o "$@"
 
-$(OBJ)/cli.o: src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/cli.c \
-              src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/cli.h \
-              src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/parser.h
+$(OBJ)/cli.o: $(M5_DIR)/cli.c $(M5_DIR)/cli.h $(M5_DIR)/parser.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
 		-c "$(M5_DIR)/cli.c" -o "$@"
 
-$(OBJ)/parser.o: src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/parser.c \
-                 src/MEMBER_5\ -\ CLI\ &\ COMMAND\ PARSER/parser.h
+$(OBJ)/parser.o: $(M5_DIR)/parser.c $(M5_DIR)/parser.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
 		-c "$(M5_DIR)/parser.c" -o "$@"
@@ -267,17 +242,15 @@ $(BIN)/kvstore$(EXEEXT): $(MAIN_OBJ) $(APP_OBJS)
 # -----------------------------------------------------------------------------
 # Member 1 test objects and binaries
 # -----------------------------------------------------------------------------
-$(OBJ)/test_hash_table.o: tests/MEMBER_1\ -\ HASH\ TABLE\ CORE/test_hash_table.c \
-                          src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/test_hash_table.o: $(M1_DIR)/test_hash_table.c $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(M1_INC) -MMD -MP \
-		-c "$(T1_DIR)/test_hash_table.c" -o "$@"
+		-c "$(M1_DIR)/test_hash_table.c" -o "$@"
 
-$(OBJ)/test_hash_table_fault.o: tests/MEMBER_1\ -\ HASH\ TABLE\ CORE/test_hash_table.c \
-                                src/MEMBER_1\ -\ HASH\ TABLE\ CORE/hash_table.h
+$(OBJ)/test_hash_table_fault.o: $(M1_DIR)/test_hash_table.c $(M1_DIR)/hash_table.h
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(M1_INC) -DFAULT_TESTS -MMD -MP \
-		-c "$(T1_DIR)/test_hash_table.c" -o "$@"
+		-c "$(M1_DIR)/test_hash_table.c" -o "$@"
 
 $(BIN)/member1_test$(EXEEXT): $(OBJ)/test_hash_table.o $(OBJ)/hash_table.o
 	@$(call MKDIR_P,$(BIN))
@@ -289,47 +262,47 @@ $(BIN)/member1_fault_test$(EXEEXT): $(OBJ)/test_hash_table_fault.o \
 	$(CC) $(OPT) $^ -o "$@"
 
 # -----------------------------------------------------------------------------
-# Member 2-8 test objects and binaries (pending)
+# Member 2-8 test objects and binaries
 # -----------------------------------------------------------------------------
-$(OBJ)/test_hash.o: tests/MEMBER_2\ -\ HASH\ TESTS/test_hash.c
+$(OBJ)/test_hash.o: $(M2_DIR)/test_hash.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T2_DIR)/test_hash.c" -o "$@"
+		-c "$(M2_DIR)/test_hash.c" -o "$@"
 
-$(OBJ)/test_operations.o: tests/MEMBER_3\ -\ OPERATIONS\ TESTS/test_operations.c
+$(OBJ)/test_operations.o: $(M3_DIR)/test_operations.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T3_DIR)/test_operations.c" -o "$@"
+		-c "$(M3_DIR)/test_operations.c" -o "$@"
 
-$(OBJ)/test_memory.o: tests/MEMBER_4\ -\ MEMORY\ TESTS/test_memory.c
+$(OBJ)/test_memory.o: $(M4_DIR)/test_memory.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T4_DIR)/test_memory.c" -o "$@"
+		-c "$(M4_DIR)/test_memory.c" -o "$@"
 
-$(OBJ)/test_cli.o: tests/MEMBER_5\ -\ CLI\ TESTS/test_cli.c
+$(OBJ)/test_cli.o: $(M5_DIR)/test_cli.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T5_DIR)/test_cli.c" -o "$@"
+		-c "$(M5_DIR)/test_cli.c" -o "$@"
 
-$(OBJ)/test_main.o: tests/MEMBER_8\ -\ SYSTEM\ TESTING\ &\ PERFORMANCE/test_main.c
+$(OBJ)/test_main.o: $(M8_DIR)/test_main.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T8_DIR)/test_main.c" -o "$@"
+		-c "$(M8_DIR)/test_main.c" -o "$@"
 
-$(OBJ)/test_integration.o: tests/MEMBER_8\ -\ SYSTEM\ TESTING\ &\ PERFORMANCE/test_integration.c
+$(OBJ)/test_integration.o: $(M8_DIR)/test_integration.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T8_DIR)/test_integration.c" -o "$@"
+		-c "$(M8_DIR)/test_integration.c" -o "$@"
 
-$(OBJ)/test_stress.o: tests/MEMBER_8\ -\ SYSTEM\ TESTING\ &\ PERFORMANCE/test_stress.c
+$(OBJ)/test_stress.o: $(M8_DIR)/test_stress.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T8_DIR)/test_stress.c" -o "$@"
+		-c "$(M8_DIR)/test_stress.c" -o "$@"
 
-$(OBJ)/benchmark.o: tests/MEMBER_8\ -\ SYSTEM\ TESTING\ &\ PERFORMANCE/benchmark.c
+$(OBJ)/benchmark.o: $(M8_DIR)/benchmark.c
 	@$(call MKDIR_P,$(OBJ))
 	$(CC) $(STD) $(WARN) $(OPT) $(INCLUDES) -MMD -MP \
-		-c "$(T8_DIR)/benchmark.c" -o "$@"
+		-c "$(M8_DIR)/benchmark.c" -o "$@"
 
 $(BIN)/test_hash$(EXEEXT): $(OBJ)/test_hash.o $(CORE_OBJS)
 	@$(call MKDIR_P,$(BIN))

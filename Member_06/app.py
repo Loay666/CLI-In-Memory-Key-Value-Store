@@ -1,7 +1,7 @@
 """Entry point and controller wiring for Member 6's Tkinter GUI.
 
 In production, this module loads Member 7's C-process controller from
-``gui/MEMBER_7 - GUI BACKEND & INTEGRATION/controller.py``. While Member 7's
+``Member_07/controller.py``. While Member 7's
 backend is still unimplemented (0 bytes), it falls back to
 ``DevMockController`` (strictly for development/testing, as permitted by
 ``docs/report/architecture.md``).
@@ -222,14 +222,14 @@ class Member7ControllerAdapter:
 
 def _find_repo_root(start: Path) -> Path:
     for candidate in (start, *start.parents):
-        if (candidate / "gui").is_dir() and (candidate / "src").is_dir():
+        if (candidate / "Member_07").is_dir() and (candidate / "Integration").is_dir():
             return candidate
     return start
 
 
 def _load_member7_controller() -> Optional[StoreController]:
     repo_root = _find_repo_root(Path(__file__).resolve().parent)
-    m7_dir = repo_root / "gui" / "MEMBER_7 - GUI BACKEND & INTEGRATION"
+    m7_dir = repo_root / "Member_07"
     m7_file = m7_dir / "controller.py"
     if not m7_file.is_file() or m7_file.stat().st_size == 0:
         return None
@@ -269,7 +269,7 @@ def load_controller(
             return live, False
         if strict_live:
             raise RuntimeError(
-                "Member 7 backend ('gui/MEMBER_7 - GUI BACKEND & INTEGRATION/controller.py') "
+                "Member 7 backend ('Member_07/controller.py') "
                 "is not implemented yet. Run without --live (or pass --mock) for dev mock mode."
             )
 
