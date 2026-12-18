@@ -36,6 +36,12 @@ class BrokenController:
     def size(self) -> ControllerResponse:
         return ControllerResponse(ok=True, command="SIZE", message="ok", size=0)
 
+    def keys(self) -> ControllerResponse:
+        raise RuntimeError("Pipe closed")
+
+    def dump(self) -> ControllerResponse:
+        raise RuntimeError("Pipe closed")
+
     def clear(self) -> ControllerResponse:
         raise RuntimeError("Pipe closed")
 

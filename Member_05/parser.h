@@ -10,6 +10,7 @@ typedef enum {
     CMD_SIZE,
     CMD_CLEAR,
     CMD_KEYS,
+    CMD_DUMP,
     CMD_HELP,
     CMD_EXIT,
     CMD_UNKNOWN,

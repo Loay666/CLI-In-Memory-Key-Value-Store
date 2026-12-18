@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 PROTOCOL_VERSION = 1
-SUPPORTED_COMMANDS = {"SET", "GET", "DELETE", "DEL", "EXISTS", "SIZE", "CLEAR", "KEYS", "HELP", "EXIT"}
+SUPPORTED_COMMANDS = {"SET", "GET", "DELETE", "DEL", "EXISTS", "SIZE", "CLEAR", "KEYS", "DUMP", "HELP", "EXIT"}
 
 class ProtocolError(ValueError):
     """Invalid local request or malformed response."""

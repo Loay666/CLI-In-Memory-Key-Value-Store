@@ -156,6 +156,17 @@ class DevMockController:
             size=len(self._store),
         )
 
+    def dump(self) -> ControllerResponse:
+        self._require_connected()
+        entries = {k: self._store[k] for k in sorted(self._store.keys())}
+        return ControllerResponse(
+            ok=True,
+            command="DUMP",
+            message=f"{len(self._store)} entr{'y' if len(self._store) == 1 else 'ies'} dumped.",
+            entries=entries,
+            size=len(self._store),
+        )
+
     def clear(self) -> ControllerResponse:
         self._require_connected()
         self._store.clear()
@@ -222,6 +233,9 @@ class Member7ControllerAdapter:
 
     def keys(self) -> ControllerResponse:
         return self._normalize("KEYS", self._target.keys())
+
+    def dump(self) -> ControllerResponse:
+        return self._normalize("DUMP", self._target.dump())
 
     def is_connected(self) -> bool:
         fn = getattr(self._target, "is_connected", None)

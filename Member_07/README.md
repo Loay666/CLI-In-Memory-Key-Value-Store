@@ -35,9 +35,9 @@ compatibility. The behaviour of the controller is unchanged.
 ## Protocol
 
 UTF-8 JSON Lines: exactly one JSON object per line, terminated by `\n`.
-Requests contain `version: 1` and `command` (SET/GET/DELETE/DEL/KEYS/EXISTS/SIZE/CLEAR/HELP/EXIT).
+Requests contain `version: 1` and `command` (SET/GET/DELETE/DEL/KEYS/DUMP/EXISTS/SIZE/CLEAR/HELP/EXIT).
 Responses contain `version: 1` and boolean `ok`, plus optional `message`,
-`value`, `exists`, `deleted`, `size`, or `error`.
+`value`, `exists`, `deleted`, `size`, `keys`, `entries`, or `error`.
 
 ## Connection to the Integrated Project
 

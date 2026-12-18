@@ -31,7 +31,7 @@ The core is deliberately layered so that each member owns one concern:
 
 - **Member 01** — `HashTable` data structure and lifecycle.
 - **Member 02** — hash function (FNV-1a) and bucket mapping.
-- **Member 03** — `SET`, `GET`, `EXISTS`, `KEYS` CRUD operations.
+- **Member 03** — `SET`, `GET`, `EXISTS`, `KEYS`, `DUMP` CRUD operations.
 - **Member 04** — `DELETE`, `SIZE`, `CLEAR` memory management.
 - **Member 05** — CLI loop, command parsing, output (plus `--json` mode for GUI).
 - **Member 06** — Tkinter frontend.
@@ -112,14 +112,18 @@ EXISTS name          → 1
 SET name Ahmed       → OK
 GET name             → VALUE Ahmed
 KEYS                 → name
+DUMP                 → name : Ahmed
 DEL name             → DELETED
 SIZE                 → 0
+DUMP                 → (empty)
 EXIT                 → BYE
 ```
 
 `KEYS` prints every stored key, one per line, in hash-table traversal order
 (bucket order, then chain order within each bucket); it prints nothing when
-the table is empty. `DEL` is an alias of `DELETE`.
+the table is empty. `DUMP` prints every key/value pair, one per line, with the
+same ordering; it prints "The table is empty." when the table is empty.
+`DEL` is an alias of `DELETE`.
 
 ## Testing Instructions
 
@@ -138,6 +142,15 @@ python Member_06/test_ui_frontend.py
 
 # GUI integration tests (Python, fake C process)
 python Member_07/test_gui_integration.py
+
+# Bonus: DUMP Command
+
+The `DUMP` command is a bonus feature that displays all key-value pairs from the
+hash table. See `BONUS/README.md` and `BONUS/DUMP_FEATURE.md` for details.
+
+```powershell
+# Bonus DUMP tests
+python BONUS/tests/test_dump.py Integration/build/bin/kvstore.exe
 
 # Performance benchmark (writes performance_results.csv)
 python Member_08/performance_test.py Integration/build/bin/kvstore.exe
@@ -160,7 +173,7 @@ python Member_06/app.py --mock   # force the development-only mock backend
 The GUI launches Member 7's controller, which starts
 `Integration/build/bin/kvstore.exe --json` as a persistent child process.
 All data lives in the C hash table; Python never stores key-value pairs. The
-GUI provides SET/GET/EXISTS/DELETE/KEYS/SIZE/CLEAR buttons, a quick-command
+GUI provides SET/GET/EXISTS/DELETE/KEYS/DUMP/SIZE/CLEAR buttons, a quick-command
 bar, a latest-response panel and a session activity log.
 
 ## Limitations
@@ -196,6 +209,7 @@ Member_06/   GUI Frontend (Python)
 Member_07/   GUI Backend & Integration (Python + C)
 Member_08/   Testing & Performance (C + Python)
 Integration/ Integrated application build (Makefile)
+BONUS/       Bonus DUMP command feature
 docs/        Shared documentation (reports, diagrams)
 ```
 

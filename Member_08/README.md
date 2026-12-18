@@ -69,4 +69,4 @@ Performance benchmark:
 python Member_08/performance_test.py Integration/build/bin/kvstore.exe
 ```
 
-Results: All C suites PASS; `test_cli.py` 9/9 OK.
+Results: All C suites PASS; `test_cli.py` 11/11 OK.

@@ -110,6 +110,8 @@ class KVStoreController:
         return self.request("CLEAR")
     def keys(self) -> dict[str, Any]:
         return self.request("KEYS")
+    def dump(self) -> dict[str, Any]:
+        return self.request("DUMP")
     def help(self) -> dict[str, Any]:
         return self.request("HELP")
 

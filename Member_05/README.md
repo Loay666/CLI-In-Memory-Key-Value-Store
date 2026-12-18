@@ -18,7 +18,7 @@ output in `cli.c`; `main.c` only starts the loop.
 | `cli.h` | CLI API: `cli_execute()`, `cli_run()`, `cli_json_mode()` |
 | `cli.c` | Command loop, dispatch, plain-text and JSON Lines response output |
 | `parser.h` | Command types (`CommandType`) and `Command` struct; `parse_command()` |
-| `parser.c` | Case-insensitive command parsing: SET, GET, DELETE/DEL, KEYS, EXISTS, SIZE, CLEAR, HELP, EXIT |
+| `parser.c` | Case-insensitive command parsing: SET, GET, DELETE/DEL, KEYS, DUMP, EXISTS, SIZE, CLEAR, HELP, EXIT |
 | `test_cli.c` | Member 5 tests: parser and command-level behaviour |
 | `cli.md` | Member 5 report: commands, modes, behaviour |
 
@@ -38,9 +38,11 @@ The plain-text `--no-prompt` mode is preserved for Member 8's process-level test
 ## Commands
 
 `SET key value`, `GET key`, `DELETE key` (alias `DEL key`), `KEYS`,
-`EXISTS key`, `SIZE`, `CLEAR`, `HELP`, `EXIT`. Commands are case-insensitive.
-`SET key ""` stores an empty value; empty keys are rejected. `KEYS` lists all
-stored keys (nothing when the table is empty).
+`DUMP`, `EXISTS key`, `SIZE`, `CLEAR`, `HELP`, `EXIT`. Commands are
+case-insensitive. `SET key ""` stores an empty value; empty keys are
+rejected. `KEYS` lists all stored keys (nothing when the table is empty).
+`DUMP` displays all key/value pairs with a separator and total count
+(nothing when the table is empty).
 
 ## Memory Ownership
 

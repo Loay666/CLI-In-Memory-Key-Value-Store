@@ -85,6 +85,8 @@ Command parse_command(char *line)
         cmd.type = CMD_CLEAR;
     } else if (equals_ignore_case(name, "KEYS")) {
         cmd.type = CMD_KEYS;
+    } else if (equals_ignore_case(name, "DUMP")) {
+        cmd.type = CMD_DUMP;
     } else if (equals_ignore_case(name, "HELP")) {
         cmd.type = CMD_HELP;
     } else if (equals_ignore_case(name, "EXIT")) {

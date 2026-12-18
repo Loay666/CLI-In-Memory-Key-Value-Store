@@ -256,6 +256,38 @@ static void json_response(FILE *out, const char *command, int ok,
 }
 
 /* ------------------------------------------------------------------ */
+/* JSON response output for DUMP (list of key/value entries)          */
+/* ------------------------------------------------------------------ */
+
+static void json_response_dump(FILE *out, const char *command, int ok,
+                               const char **keys, const char **values,
+                               size_t count, const char *error)
+{
+    fprintf(out, "{\"version\":1,\"ok\":%s,\"command\":",
+            ok ? "true" : "false");
+    json_write_string(out, command);
+    fprintf(out, ",\"size\":%zu", count);
+    fputs(",\"entries\":[", out);
+    for (size_t k = 0; k < count; ++k) {
+        if (k > 0) {
+            fputc(',', out);
+        }
+        fputs("{\"key\":", out);
+        json_write_string(out, keys[k]);
+        fputs(",\"value\":", out);
+        json_write_string(out, values[k]);
+        fputc('}', out);
+    }
+    fputs("]", out);
+    if (error != NULL) {
+        fputs(",\"error\":", out);
+        json_write_string(out, error);
+    }
+    fputs("}\n", out);
+    fflush(out);
+}
+
+/* ------------------------------------------------------------------ */
 /* Plain-text mode                                                    */
 /* ------------------------------------------------------------------ */
 
@@ -267,6 +299,7 @@ static void print_help(FILE *out)
             "  GET key         print the value\n"
             "  DELETE key      remove the key\n"
             "  KEYS            list all keys\n"
+            "  DUMP            dump all key/value pairs\n"
             "  EXISTS key      print 1 if the key exists, else 0\n"
             "  SIZE            print the number of keys\n"
             "  CLEAR           remove all keys\n"
@@ -279,7 +312,7 @@ static const char *help_text(void)
     static char text[512];
     snprintf(text, sizeof text,
              "Supported commands: SET key value, GET key, DELETE key (or DEL key), "
-             "KEYS, EXISTS key, SIZE, CLEAR, HELP, EXIT. Use \"\" for an empty value.");
+             "KEYS, DUMP, EXISTS key, SIZE, CLEAR, HELP, EXIT. Use \"\" for an empty value.");
     return text;
 }
 
@@ -406,6 +439,45 @@ static int cli_execute_json(HashTable *ht, char *line, FILE *out)
         return 0;
     }
 
+    if (strcmp(req.command, "DUMP") == 0) {
+        char **keys = NULL;
+        char **values = NULL;
+        int count = ht_keys(ht, &keys);
+        if (keys == NULL && size > 0) {
+            /* Allocation failure while collecting keys. */
+            json_response_dump(out, "DUMP", 0, NULL, NULL, 0,
+                               "out of memory");
+            return 0;
+        }
+        values = malloc((size_t)(count > 0 ? count : 1) * sizeof(char *));
+        if (values == NULL && count > 0) {
+            for (int k = 0; k < count; ++k) free(keys[k]);
+            free(keys);
+            json_response_dump(out, "DUMP", 0, NULL, NULL, 0,
+                               "out of memory");
+            return 0;
+        }
+        int ok = 1;
+        for (int k = 0; k < count; ++k) {
+            const char *v = ht_get(ht, keys[k]);
+            if (v == NULL) {
+                ok = 0;
+                break;
+            }
+            values[k] = (char *)v; /* borrowed pointer, do not free */
+        }
+        json_response_dump(out, "DUMP", ok,
+                           keys != NULL ? (const char **)keys : NULL,
+                           values != NULL ? (const char **)values : NULL,
+                           (size_t)(ok ? count : 0), NULL);
+        if (keys != NULL) {
+            for (int k = 0; k < count; ++k) free(keys[k]);
+            free(keys);
+        }
+        free(values);
+        return 0;
+    }
+
     json_response(out, req.command, 0, NULL, NULL, -1, -1, ht_size(ht),
                   NULL, 0, "unknown command");
     return 0;
@@ -468,6 +540,49 @@ int cli_execute(HashTable *ht, char *line, FILE *out)
                 }
                 free(keys);
             }
+            break;
+        }
+        case CMD_DUMP: {
+            char **keys = NULL;
+            char **values = NULL;
+            int count = ht_keys(ht, &keys);
+            if (keys == NULL && count > 0) {
+                /* Allocation failure while collecting keys. */
+                fprintf(out, "=== STORE DUMP ===\n\n");
+                fprintf(out, "ERROR: out of memory\n");
+                fprintf(out, "\n------------------\n");
+                fprintf(out, "Total Entries: 0\n");
+                break;
+            }
+            values = malloc((size_t)(count > 0 ? count : 1) * sizeof(char *));
+            if (values == NULL && count > 0) {
+                for (int k = 0; k < count; ++k) free(keys[k]);
+                free(keys);
+                fprintf(out, "=== STORE DUMP ===\n\n");
+                fprintf(out, "ERROR: out of memory\n");
+                fprintf(out, "\n------------------\n");
+                fprintf(out, "Total Entries: 0\n");
+                break;
+            }
+            fprintf(out, "=== STORE DUMP ===\n\n");
+            if (count == 0) {
+                fprintf(out, "The table is empty.\n");
+            } else {
+                for (int k = 0; k < count; ++k) {
+                    const char *v = ht_get(ht, keys[k]); /* borrowed pointer */
+                    if (v == NULL) {
+                        v = ""; /* defensive: should not happen */
+                    }
+                    fprintf(out, "%-16s : %s\n", keys[k], v);
+                }
+                for (int k = 0; k < count; ++k) {
+                    free(keys[k]);
+                }
+                free(keys);
+            }
+            fprintf(out, "\n------------------\n");
+            fprintf(out, "Total Entries: %d\n", count);
+            free(values);
             break;
         }
         case CMD_HELP:

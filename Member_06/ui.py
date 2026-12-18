@@ -29,6 +29,7 @@ class ControllerResponse:
     deleted: Optional[bool] = None
     size: Optional[int] = None
     keys: Optional[list[str]] = None
+    entries: Optional[dict[str, str]] = None
     raw: str = ""
 
 
@@ -52,6 +53,9 @@ class StoreController(Protocol):
 
     def clear(self) -> ControllerResponse:
         """Remove all entries while keeping the hash table allocated."""
+
+    def dump(self) -> ControllerResponse:
+        """Dump all key/value pairs currently stored."""
 
     def is_connected(self) -> bool:
         """Return True if the underlying backend session is active."""
@@ -90,7 +94,7 @@ def parse_cli_command(line: str) -> Tuple[str, Tuple[str, ...]]:
     elif cmd == "QUIT":
         cmd = "EXIT"
 
-    if cmd in {"SIZE", "CLEAR", "KEYS", "HELP", "EXIT"}:
+    if cmd in {"SIZE", "CLEAR", "KEYS", "DUMP", "HELP", "EXIT"}:
         if rest:
             raise ValueError(f"{cmd} does not take any arguments.")
         return cmd, ()
@@ -401,6 +405,11 @@ class KVStoreUI:
             btn_bar, text="KEYS", style="Secondary.TButton", command=self.handle_keys
         )
         self.keys_btn.pack(side="left", padx=(0, 6))
+
+        self.dump_btn = ttk.Button(
+            btn_bar, text="DUMP", style="Secondary.TButton", command=self.handle_dump
+        )
+        self.dump_btn.pack(side="left", padx=(0, 6))
 
         self.exit_btn = ttk.Button(
             btn_bar, text="EXIT", style="Secondary.TButton", command=self.handle_exit
@@ -805,6 +814,39 @@ class KVStoreUI:
             self._set_result("ERROR", res.message, tone="error")
             self._append_log("KEYS", "—", "ERROR", res.message)
 
+    def handle_dump(self) -> None:
+        res = self._execute_backend("DUMP", "", self.controller.dump)
+        if res is None:
+            return
+
+        if res.ok:
+            entries = res.entries if res.entries is not None else {}
+            if entries:
+                lines = []
+                for k, v in entries.items():
+                    shown = '"" (empty string)' if v == "" else v
+                    lines.append(f"{k} : {shown}")
+                details = "\n".join(lines)
+                self._set_result(
+                    "DUMP",
+                    f"{len(entries)} entr{'y' if len(entries) == 1 else 'ies'} dumped.",
+                    tone="ok",
+                    value_display=details,
+                    copyable_value=details,
+                )
+                self._append_log("DUMP", "—", "OK", details)
+            else:
+                self._set_result(
+                    "DUMP",
+                    "The table is empty.",
+                    tone="ok",
+                    value_display="—",
+                )
+                self._append_log("DUMP", "—", "OK", "empty table")
+        else:
+            self._set_result("ERROR", res.message, tone="error")
+            self._append_log("DUMP", "—", "ERROR", res.message)
+
     def handle_quick_command(self) -> None:
         raw = self.quick_cmd_var.get()
         try:
@@ -833,6 +875,8 @@ class KVStoreUI:
             self.handle_clear()
         elif cmd == "KEYS":
             self.handle_keys()
+        elif cmd == "DUMP":
+            self.handle_dump()
         elif cmd == "HELP":
             self.handle_help()
         elif cmd == "EXIT":
@@ -877,6 +921,7 @@ class KVStoreUI:
             "  EXISTS key      Check presence (1 = present, 0 = absent)\n"
             "  DELETE key      Remove entry if present\n"
             "  KEYS            List all keys currently stored\n"
+            "  DUMP            Dump all key/value pairs currently stored\n"
             "  SIZE            Show number of entries currently stored\n"
             "  CLEAR           Remove all entries (asks for confirmation)\n"
             "  HELP            Show this help dialog (F1)\n"
